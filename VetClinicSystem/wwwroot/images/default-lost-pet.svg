@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400" role="img" aria-label="Dolphin Hayvan Kliniği Kayıp İlanı Varsayılan Görseli">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EBF5FA" />
+      <stop offset="100%" stop-color="#DCEEF7" />
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#bg)" />
+  <circle cx="300" cy="180" r="84" fill="#ffffff" fill-opacity="0.78" stroke="#C2E0EE" stroke-width="2" />
+  <g transform="translate(252, 132) scale(6)" fill="#2B7A9B">
+    <path d="M5.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M8 6.5c-2.2 0-4.2 1.8-4.5 4.2-.2 1.4.8 2.8 2.2 2.8.9 0 1.6-.4 2.3-.4s1.4.4 2.3.4c1.4 0 2.4-1.4 2.2-2.8C12.2 8.3 10.2 6.5 8 6.5" />
+  </g>
+  <text x="300" y="305" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="600" fill="#2B7A9B">
+    Dolphin Hayvan Kliniği
+  </text>
+  <text x="300" y="332" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#52798E">
+    Kayıp Evcil Hayvan İlanı
+  </text>
+</svg>

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetClinicSystem.Models;
+using VetClinicSystem.Services;
 
 namespace VetClinicSystem.Data;
 
@@ -23,7 +24,7 @@ public static class DbInitializer
             }
         }
 
-        // Şartnamede zorunlu tutulan Sakarya Üniversitesi öğrenci Admin hesapları
+        // Ödevde zorunlu istenen öğrenci numaralı Admin hesaplarını uygulama açılışında otomatik ekledim.
         await EnsureUserAsync(
             userManager,
             email: "g231210033@sakarya.edu.tr",
@@ -38,7 +39,7 @@ public static class DbInitializer
             password: "sau",
             role: "Admin");
 
-        // Ek örnek test hesapları
+        // Ek örnek yönetici hesabı
         await EnsureUserAsync(
             userManager,
             email: "admin@vetclinic.com",
@@ -46,17 +47,30 @@ public static class DbInitializer
             password: "Admin123!",
             role: "Admin");
 
-        var drAyseUser = await EnsureUserAsync(
+        // Veritabanında önceden kalma test veterinerleri varsa randevuları bozulmadan yeni isimlerine çevirdim.
+        await UpgradeLegacyVetUserAsync(
             userManager,
-            email: "dr.ayse@vetclinic.com",
-            fullName: "Dr. Ayşe Yılmaz",
+            oldEmail: "dr.ayse@vetclinic.com",
+            newEmail: "dr.yunus@vetclinic.com",
+            newFullName: "Yunus Emre Kurnalı");
+
+        await UpgradeLegacyVetUserAsync(
+            userManager,
+            oldEmail: "dr.mehmet@vetclinic.com",
+            newEmail: "dr.anil@vetclinic.com",
+            newFullName: "Anıl Ege Işık");
+
+        var drYunusUser = await EnsureUserAsync(
+            userManager,
+            email: "dr.yunus@vetclinic.com",
+            fullName: "Yunus Emre Kurnalı",
             password: "Vet123!",
             role: "Veterinarian");
 
-        var drMehmetUser = await EnsureUserAsync(
+        var drAnilUser = await EnsureUserAsync(
             userManager,
-            email: "dr.mehmet@vetclinic.com",
-            fullName: "Dr. Mehmet Kaya",
+            email: "dr.anil@vetclinic.com",
+            fullName: "Anıl Ege Işık",
             password: "Vet123!",
             role: "Veterinarian");
 
@@ -72,15 +86,36 @@ public static class DbInitializer
         {
             clinic = new Clinic
             {
-                Name = "Pati Sağlık Veteriner Kliniği",
-                Address = "Bağdat Caddesi No: 142, Kadıköy, İstanbul",
-                Phone = "+90 216 555 0142",
+                Name = "Dolphin Hayvan Kliniği",
+                Address = "Fatih Sultan Mehmet Bulvarı No: 84, Nilüfer / Bursa",
+                Phone = "+90 224 452 16 16",
                 OpeningTime = new TimeOnly(9, 0),
                 ClosingTime = new TimeOnly(18, 0)
             };
 
             context.Clinics.Add(clinic);
             await context.SaveChangesAsync();
+        }
+        else
+        {
+            var clinicChanged = false;
+            if (clinic.Name == "Pati Sağlık Veteriner Kliniği")
+            {
+                clinic.Name = "Dolphin Hayvan Kliniği";
+                clinicChanged = true;
+            }
+
+            if (clinic.Address == "Bağdat Caddesi No: 142, Kadıköy, İstanbul")
+            {
+                clinic.Address = "Fatih Sultan Mehmet Bulvarı No: 84, Nilüfer / Bursa";
+                clinic.Phone = "+90 224 452 16 16";
+                clinicChanged = true;
+            }
+
+            if (clinicChanged)
+            {
+                await context.SaveChangesAsync();
+            }
         }
 
         if (!await context.Services.AnyAsync())
@@ -125,67 +160,98 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
-        if (!await context.Veterinarians.AnyAsync())
+        var allServices = await context.Services
+            .Where(s => s.ClinicId == clinic.Id)
+            .ToListAsync();
+
+        var genelMuayene = allServices.FirstOrDefault(s => s.Name == "Genel Muayene");
+        var asiUygulamasi = allServices.FirstOrDefault(s => s.Name == "Aşı Uygulaması");
+        var kisirlastirma = allServices.FirstOrDefault(s => s.Name == "Kısırlaştırma");
+        var tirnakBakim = allServices.FirstOrDefault(s => s.Name == "Tırnak ve Bakım");
+
+        DayOfWeek[] weekdays = new[]
         {
-            var allServices = await context.Services
-                .Where(s => s.ClinicId == clinic.Id)
-                .ToListAsync();
+            DayOfWeek.Monday,
+            DayOfWeek.Tuesday,
+            DayOfWeek.Wednesday,
+            DayOfWeek.Thursday,
+            DayOfWeek.Friday
+        };
 
-            var genelMuayene = allServices.FirstOrDefault(s => s.Name == "Genel Muayene");
-            var asiUygulamasi = allServices.FirstOrDefault(s => s.Name == "Aşı Uygulaması");
-            var kisirlastirma = allServices.FirstOrDefault(s => s.Name == "Kısırlaştırma");
-            var tirnakBakim = allServices.FirstOrDefault(s => s.Name == "Tırnak ve Bakım");
+        var existingVets = await context.Veterinarians.ToListAsync();
+        var vetChanges = false;
 
-            var drAyseServices = new List<Service>();
-            if (genelMuayene != null) drAyseServices.Add(genelMuayene);
-            if (asiUygulamasi != null) drAyseServices.Add(asiUygulamasi);
-            if (tirnakBakim != null) drAyseServices.Add(tirnakBakim);
-
-            var drMehmetServices = new List<Service>();
-            if (genelMuayene != null) drMehmetServices.Add(genelMuayene);
-            if (asiUygulamasi != null) drMehmetServices.Add(asiUygulamasi);
-            if (kisirlastirma != null) drMehmetServices.Add(kisirlastirma);
-
-            DayOfWeek[] weekdays = new[]
+        // Mevcut veritabanında eski hekim isimleri kaldıysa yabancı anahtarları kırmadan sadece adlarını güncelledim.
+        foreach (var vet in existingVets)
+        {
+            if (vet.UserId == drYunusUser.Id || vet.FullName == "Dr. Ayşe Yılmaz")
             {
-                DayOfWeek.Monday,
-                DayOfWeek.Tuesday,
-                DayOfWeek.Wednesday,
-                DayOfWeek.Thursday,
-                DayOfWeek.Friday
-            };
-
-            var drAyse = new Veterinarian
+                if (vet.FullName != "Yunus Emre Kurnalı")
+                {
+                    vet.FullName = "Yunus Emre Kurnalı";
+                    vetChanges = true;
+                }
+            }
+            else if (vet.UserId == drAnilUser.Id || vet.FullName == "Dr. Mehmet Kaya")
             {
-                FullName = drAyseUser.FullName,
+                if (vet.FullName != "Anıl Ege Işık")
+                {
+                    vet.FullName = "Anıl Ege Işık";
+                    vetChanges = true;
+                }
+            }
+        }
+
+        if (!existingVets.Any(v => v.UserId == drYunusUser.Id))
+        {
+            var drYunusServices = new List<Service>();
+            if (genelMuayene != null) drYunusServices.Add(genelMuayene);
+            if (asiUygulamasi != null) drYunusServices.Add(asiUygulamasi);
+            if (tirnakBakim != null) drYunusServices.Add(tirnakBakim);
+
+            context.Veterinarians.Add(new Veterinarian
+            {
+                FullName = "Yunus Emre Kurnalı",
                 Specialty = "İç Hastalıkları ve Aşılama",
                 ClinicId = clinic.Id,
-                UserId = drAyseUser.Id,
-                Services = drAyseServices,
+                UserId = drYunusUser.Id,
+                Services = drYunusServices,
                 Availabilities = weekdays.Select(day => new VeterinarianAvailability
                 {
                     DayOfWeek = day,
                     StartTime = new TimeOnly(9, 0),
                     EndTime = new TimeOnly(17, 0)
                 }).ToList()
-            };
+            });
+            vetChanges = true;
+        }
 
-            var drMehmet = new Veterinarian
+        if (!existingVets.Any(v => v.UserId == drAnilUser.Id))
+        {
+            var drAnilServices = new List<Service>();
+            if (genelMuayene != null) drAnilServices.Add(genelMuayene);
+            if (asiUygulamasi != null) drAnilServices.Add(asiUygulamasi);
+            if (kisirlastirma != null) drAnilServices.Add(kisirlastirma);
+
+            context.Veterinarians.Add(new Veterinarian
             {
-                FullName = drMehmetUser.FullName,
+                FullName = "Anıl Ege Işık",
                 Specialty = "Cerrahi ve Ortopedi",
                 ClinicId = clinic.Id,
-                UserId = drMehmetUser.Id,
-                Services = drMehmetServices,
+                UserId = drAnilUser.Id,
+                Services = drAnilServices,
                 Availabilities = weekdays.Select(day => new VeterinarianAvailability
                 {
                     DayOfWeek = day,
                     StartTime = new TimeOnly(10, 0),
                     EndTime = new TimeOnly(18, 0)
                 }).ToList()
-            };
+            });
+            vetChanges = true;
+        }
 
-            context.Veterinarians.AddRange(drAyse, drMehmet);
+        if (vetChanges)
+        {
             await context.SaveChangesAsync();
         }
 
@@ -214,6 +280,92 @@ public static class DbInitializer
             context.Pets.Add(pet);
             await context.SaveChangesAsync();
         }
+
+        // Kayıp ilanları sayfası ilk açıldığında boş kalmasın diye başlangıç için iki örnek ilan koydum.
+        if (!await context.LostPets.AnyAsync())
+        {
+            var sampleLostPets = new List<LostPet>
+            {
+                new LostPet
+                {
+                    Name = "Tarçın",
+                    SpeciesAndBreed = "Kedi - Sarman Tekir",
+                    AgeText = "2 Yaşında",
+                    LastSeenLocation = "Nilüfer FSM Bulvarı Yürüyüş Yolu, Bursa",
+                    DescriptionOrContact = "Boynunda açık mavi çıngıraklı tasması bulunuyor, ismine duyarlıdır. Görenlerin Dolphin Hayvan Kliniği (+90 224 452 16 16) ile iletişime geçmesi rica olunur.",
+                    PhotoPath = LostPetService.DefaultPhotoPath,
+                    Status = LostPetStatus.Searching,
+                    CreatedAt = DateTime.Now.AddDays(-2)
+                },
+                new LostPet
+                {
+                    Name = "Çakıl",
+                    SpeciesAndBreed = "Köpek - Golden Retriever",
+                    AgeText = "4 Yaşında",
+                    LastSeenLocation = "Mudanya Sahil Kordonu, Bursa",
+                    DescriptionOrContact = "Mikroçip kontrolü sayesinde kliniğimiz aracılığıyla ailesine sağ salim kavuşturulmuştur.",
+                    PhotoPath = LostPetService.DefaultPhotoPath,
+                    Status = LostPetStatus.Found,
+                    CreatedAt = DateTime.Now.AddDays(-6)
+                }
+            };
+
+            context.LostPets.AddRange(sampleLostPets);
+            await context.SaveChangesAsync();
+        }
+        else
+        {
+            // Daha önce eklenmiş örnek ilanların konum bilgisini Bursa kliniğimizle uyumlu olacak şekilde düzelttim.
+            var existingLostPets = await context.LostPets.ToListAsync();
+            var lostPetUpdated = false;
+            foreach (var lp in existingLostPets)
+            {
+                if (lp.LastSeenLocation == "Kadıköy Moda Sahili Yürüyüş Yolu")
+                {
+                    lp.LastSeenLocation = "Nilüfer FSM Bulvarı Yürüyüş Yolu, Bursa";
+                    lp.DescriptionOrContact = "Boynunda açık mavi çıngıraklı tasması bulunuyor, ismine duyarlıdır. Görenlerin Dolphin Hayvan Kliniği (+90 224 452 16 16) ile iletişime geçmesi rica olunur.";
+                    lostPetUpdated = true;
+                }
+                else if (lp.LastSeenLocation == "Fenerbahçe Parkı Girişi")
+                {
+                    lp.LastSeenLocation = "Mudanya Sahil Kordonu, Bursa";
+                    lostPetUpdated = true;
+                }
+            }
+
+            if (lostPetUpdated)
+            {
+                await context.SaveChangesAsync();
+            }
+        }
+    }
+
+    private static async Task UpgradeLegacyVetUserAsync(
+        UserManager<ApplicationUser> userManager,
+        string oldEmail,
+        string newEmail,
+        string newFullName)
+    {
+        var oldUser = await userManager.FindByEmailAsync(oldEmail);
+        if (oldUser == null)
+        {
+            return;
+        }
+
+        var existingNewUser = await userManager.FindByEmailAsync(newEmail);
+        if (existingNewUser != null)
+        {
+            return;
+        }
+
+        oldUser.FullName = newFullName;
+        oldUser.Email = newEmail;
+        oldUser.NormalizedEmail = userManager.NormalizeEmail(newEmail);
+        oldUser.UserName = newEmail;
+        oldUser.NormalizedUserName = userManager.NormalizeName(newEmail);
+        oldUser.EmailConfirmed = true;
+
+        await userManager.UpdateAsync(oldUser);
     }
 
     private static async Task<ApplicationUser> EnsureUserAsync(
@@ -241,6 +393,11 @@ public static class DbInitializer
                 var errors = string.Join(", ", createResult.Errors.Select(e => e.Description));
                 throw new InvalidOperationException($"Kullanıcı oluşturulamadı ({email}): {errors}");
             }
+        }
+        else if (user.FullName != fullName)
+        {
+            user.FullName = fullName;
+            await userManager.UpdateAsync(user);
         }
 
         if (!await userManager.IsInRoleAsync(user, role))

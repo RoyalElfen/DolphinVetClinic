@@ -52,14 +52,13 @@ public class PetsController : Controller
             return Challenge();
         }
 
-        var isStaff = User.IsInRole("Admin") || User.IsInRole("Veterinarian");
         var pet = await _petService.GetPetByIdAsync(id);
         if (pet == null)
         {
             return NotFound();
         }
 
-        if (!isStaff && pet.OwnerId != currentUserId)
+        if (!await CanCurrentUserAccessPetAsync(pet, currentUserId))
         {
             return Forbid();
         }
@@ -307,7 +306,7 @@ public class PetsController : Controller
             return NotFound();
         }
 
-        if (!isStaff && pet.OwnerId != currentUserId)
+        if (!await CanCurrentUserAccessPetAsync(pet, currentUserId))
         {
             return Forbid();
         }
@@ -367,14 +366,13 @@ public class PetsController : Controller
             return Challenge();
         }
 
-        var isStaff = User.IsInRole("Admin") || User.IsInRole("Veterinarian");
         var existingRecord = await _petService.GetVaccinationRecordByIdAsync(id);
         if (existingRecord == null || existingRecord.Pet == null)
         {
             return NotFound();
         }
 
-        if (!isStaff && existingRecord.Pet.OwnerId != currentUserId)
+        if (!await CanCurrentUserAccessPetAsync(existingRecord.Pet, currentUserId))
         {
             return Forbid();
         }
@@ -416,7 +414,7 @@ public class PetsController : Controller
             return NotFound();
         }
 
-        if (!isStaff && existingRecord.Pet.OwnerId != currentUserId)
+        if (!await CanCurrentUserAccessPetAsync(existingRecord.Pet, currentUserId))
         {
             return Forbid();
         }
@@ -476,7 +474,7 @@ public class PetsController : Controller
             return NotFound();
         }
 
-        if (!isStaff && existingRecord.Pet.OwnerId != currentUserId)
+        if (!await CanCurrentUserAccessPetAsync(existingRecord.Pet, currentUserId))
         {
             return Forbid();
         }
@@ -493,6 +491,22 @@ public class PetsController : Controller
         }
 
         return RedirectToAction(nameof(Details), new { id = petId });
+    }
+
+    // URL'den id değiştirilerek başkasının hayvanına girilmesin diye rol bazlı erişim kontrolünü burada topladım.
+    private async Task<bool> CanCurrentUserAccessPetAsync(Pet pet, string currentUserId)
+    {
+        if (User.IsInRole("Admin"))
+        {
+            return true;
+        }
+
+        if (User.IsInRole("Veterinarian"))
+        {
+            return await _petService.IsPetAssignedToVeterinarianUserAsync(pet.Id, currentUserId);
+        }
+
+        return pet.OwnerId == currentUserId;
     }
 
     private void ValidatePhotoFile(IFormFile? photoFile)

@@ -98,6 +98,8 @@ public class AppointmentService : IAppointmentService
             for (var current = blockStart; current.Add(duration) <= blockEnd; current = current.Add(duration))
             {
                 var slotEnd = current.Add(duration);
+
+                // Hizmet süresini de hesaba katarak o aralıkta başka bir aktif randevu var mı diye çakışma kontrolü yaptım.
                 var hasConflict = existingAppointments.Any(a =>
                     current < a.AppointmentDateTime.AddMinutes(a.DurationMinutes) &&
                     a.AppointmentDateTime < slotEnd);
@@ -136,6 +138,7 @@ public class AppointmentService : IAppointmentService
 
         if (pet.OwnerId != ownerId)
         {
+            // Başka bir üyenin hayvanı için randevu alınamasın diye burada sahiplik kontrolü koydum.
             return ServiceResult<AppointmentSummaryDto>.Fail(
                 "Yalnızca kendi evcil hayvanınız için randevu oluşturabilirsiniz.");
         }
@@ -196,25 +199,7 @@ public class AppointmentService : IAppointmentService
         _context.Appointments.Add(appointment);
         await _context.SaveChangesAsync();
 
-        var summary = new AppointmentSummaryDto
-        {
-            Id = appointment.Id,
-            PetId = pet.Id,
-            PetName = pet.Name,
-            OwnerId = pet.OwnerId,
-            OwnerName = pet.Owner != null ? pet.Owner.FullName : string.Empty,
-            VeterinarianId = veterinarian.Id,
-            VeterinarianUserId = veterinarian.UserId,
-            VeterinarianName = veterinarian.FullName,
-            ServiceId = service.Id,
-            ServiceName = service.Name,
-            AppointmentDateTime = appointment.AppointmentDateTime,
-            DurationMinutes = appointment.DurationMinutes,
-            Price = appointment.Price,
-            Status = appointment.Status,
-            ExaminationNote = appointment.ExaminationNote
-        };
-
+        var summary = BuildSummaryDto(appointment, pet, veterinarian, service);
         return ServiceResult<AppointmentSummaryDto>.Ok(summary, "Randevu talebiniz başarıyla oluşturuldu.");
     }
 
@@ -296,25 +281,7 @@ public class AppointmentService : IAppointmentService
 
         await _context.SaveChangesAsync();
 
-        var summary = new AppointmentSummaryDto
-        {
-            Id = appointment.Id,
-            PetId = appointment.PetId,
-            PetName = appointment.Pet != null ? appointment.Pet.Name : string.Empty,
-            OwnerId = appointment.Pet != null ? appointment.Pet.OwnerId : string.Empty,
-            OwnerName = appointment.Pet != null && appointment.Pet.Owner != null ? appointment.Pet.Owner.FullName : string.Empty,
-            VeterinarianId = veterinarian.Id,
-            VeterinarianUserId = veterinarian.UserId,
-            VeterinarianName = veterinarian.FullName,
-            ServiceId = service.Id,
-            ServiceName = service.Name,
-            AppointmentDateTime = appointment.AppointmentDateTime,
-            DurationMinutes = appointment.DurationMinutes,
-            Price = appointment.Price,
-            Status = appointment.Status,
-            ExaminationNote = appointment.ExaminationNote
-        };
-
+        var summary = BuildSummaryDto(appointment, appointment.Pet, veterinarian, service);
         return ServiceResult<AppointmentSummaryDto>.Ok(summary, "Randevu bilgileri başarıyla güncellendi.");
     }
 
@@ -345,26 +312,7 @@ public class AppointmentService : IAppointmentService
             query = query.Where(a => a.Status == status.Value);
         }
 
-        return await query
-            .OrderByDescending(a => a.AppointmentDateTime)
-            .Select(a => new AppointmentSummaryDto
-            {
-                Id = a.Id,
-                PetId = a.PetId,
-                PetName = a.Pet != null ? a.Pet.Name : string.Empty,
-                OwnerId = a.Pet != null ? a.Pet.OwnerId : string.Empty,
-                OwnerName = a.Pet != null && a.Pet.Owner != null ? a.Pet.Owner.FullName : string.Empty,
-                VeterinarianId = a.VeterinarianId,
-                VeterinarianUserId = a.Veterinarian != null ? a.Veterinarian.UserId : string.Empty,
-                VeterinarianName = a.Veterinarian != null ? a.Veterinarian.FullName : string.Empty,
-                ServiceId = a.ServiceId,
-                ServiceName = a.Service != null ? a.Service.Name : string.Empty,
-                AppointmentDateTime = a.AppointmentDateTime,
-                DurationMinutes = a.DurationMinutes,
-                Price = a.Price,
-                Status = a.Status,
-                ExaminationNote = a.ExaminationNote
-            })
+        return await ProjectToSummary(query.OrderByDescending(a => a.AppointmentDateTime))
             .ToListAsync();
     }
 
@@ -381,26 +329,7 @@ public class AppointmentService : IAppointmentService
             query = query.Where(a => a.Status == status.Value);
         }
 
-        return await query
-            .OrderByDescending(a => a.AppointmentDateTime)
-            .Select(a => new AppointmentSummaryDto
-            {
-                Id = a.Id,
-                PetId = a.PetId,
-                PetName = a.Pet != null ? a.Pet.Name : string.Empty,
-                OwnerId = a.Pet != null ? a.Pet.OwnerId : string.Empty,
-                OwnerName = a.Pet != null && a.Pet.Owner != null ? a.Pet.Owner.FullName : string.Empty,
-                VeterinarianId = a.VeterinarianId,
-                VeterinarianUserId = a.Veterinarian != null ? a.Veterinarian.UserId : string.Empty,
-                VeterinarianName = a.Veterinarian != null ? a.Veterinarian.FullName : string.Empty,
-                ServiceId = a.ServiceId,
-                ServiceName = a.Service != null ? a.Service.Name : string.Empty,
-                AppointmentDateTime = a.AppointmentDateTime,
-                DurationMinutes = a.DurationMinutes,
-                Price = a.Price,
-                Status = a.Status,
-                ExaminationNote = a.ExaminationNote
-            })
+        return await ProjectToSummary(query.OrderByDescending(a => a.AppointmentDateTime))
             .ToListAsync();
     }
 
@@ -417,26 +346,7 @@ public class AppointmentService : IAppointmentService
             query = query.Where(a => a.Status == status.Value);
         }
 
-        return await query
-            .OrderByDescending(a => a.AppointmentDateTime)
-            .Select(a => new AppointmentSummaryDto
-            {
-                Id = a.Id,
-                PetId = a.PetId,
-                PetName = a.Pet != null ? a.Pet.Name : string.Empty,
-                OwnerId = a.Pet != null ? a.Pet.OwnerId : string.Empty,
-                OwnerName = a.Pet != null && a.Pet.Owner != null ? a.Pet.Owner.FullName : string.Empty,
-                VeterinarianId = a.VeterinarianId,
-                VeterinarianUserId = a.Veterinarian != null ? a.Veterinarian.UserId : string.Empty,
-                VeterinarianName = a.Veterinarian != null ? a.Veterinarian.FullName : string.Empty,
-                ServiceId = a.ServiceId,
-                ServiceName = a.Service != null ? a.Service.Name : string.Empty,
-                AppointmentDateTime = a.AppointmentDateTime,
-                DurationMinutes = a.DurationMinutes,
-                Price = a.Price,
-                Status = a.Status,
-                ExaminationNote = a.ExaminationNote
-            })
+        return await ProjectToSummary(query.OrderByDescending(a => a.AppointmentDateTime))
             .ToListAsync();
     }
 
@@ -451,53 +361,17 @@ public class AppointmentService : IAppointmentService
             query = query.Where(a => a.Status == status.Value);
         }
 
-        return await query
-            .OrderByDescending(a => a.AppointmentDateTime)
-            .Select(a => new AppointmentSummaryDto
-            {
-                Id = a.Id,
-                PetId = a.PetId,
-                PetName = a.Pet != null ? a.Pet.Name : string.Empty,
-                OwnerId = a.Pet != null ? a.Pet.OwnerId : string.Empty,
-                OwnerName = a.Pet != null && a.Pet.Owner != null ? a.Pet.Owner.FullName : string.Empty,
-                VeterinarianId = a.VeterinarianId,
-                VeterinarianUserId = a.Veterinarian != null ? a.Veterinarian.UserId : string.Empty,
-                VeterinarianName = a.Veterinarian != null ? a.Veterinarian.FullName : string.Empty,
-                ServiceId = a.ServiceId,
-                ServiceName = a.Service != null ? a.Service.Name : string.Empty,
-                AppointmentDateTime = a.AppointmentDateTime,
-                DurationMinutes = a.DurationMinutes,
-                Price = a.Price,
-                Status = a.Status,
-                ExaminationNote = a.ExaminationNote
-            })
+        return await ProjectToSummary(query.OrderByDescending(a => a.AppointmentDateTime))
             .ToListAsync();
     }
 
     public async Task<AppointmentSummaryDto?> GetAppointmentByIdAsync(int appointmentId)
     {
-        return await _context.Appointments
+        var query = _context.Appointments
             .AsNoTracking()
-            .Where(a => a.Id == appointmentId)
-            .Select(a => new AppointmentSummaryDto
-            {
-                Id = a.Id,
-                PetId = a.PetId,
-                PetName = a.Pet != null ? a.Pet.Name : string.Empty,
-                OwnerId = a.Pet != null ? a.Pet.OwnerId : string.Empty,
-                OwnerName = a.Pet != null && a.Pet.Owner != null ? a.Pet.Owner.FullName : string.Empty,
-                VeterinarianId = a.VeterinarianId,
-                VeterinarianUserId = a.Veterinarian != null ? a.Veterinarian.UserId : string.Empty,
-                VeterinarianName = a.Veterinarian != null ? a.Veterinarian.FullName : string.Empty,
-                ServiceId = a.ServiceId,
-                ServiceName = a.Service != null ? a.Service.Name : string.Empty,
-                AppointmentDateTime = a.AppointmentDateTime,
-                DurationMinutes = a.DurationMinutes,
-                Price = a.Price,
-                Status = a.Status,
-                ExaminationNote = a.ExaminationNote
-            })
-            .FirstOrDefaultAsync();
+            .Where(a => a.Id == appointmentId);
+
+        return await ProjectToSummary(query).FirstOrDefaultAsync();
     }
 
     public async Task<bool> IsAppointmentAssignedToVeterinarianUserAsync(int appointmentId, string veterinarianUserId)
@@ -526,6 +400,19 @@ public class AppointmentService : IAppointmentService
         if (appointment == null)
         {
             return ServiceResult.Fail("Randevu bulunamadı.");
+        }
+
+        // Randevu durumları sırasız değişmesin (örneğin onaylanmadan tamamlanmasın) diye geçiş kurallarını kontrol ettim.
+        var transitionError = ValidateStatusTransition(appointment.Status, newStatus);
+        if (transitionError != null)
+        {
+            return ServiceResult.Fail(transitionError);
+        }
+
+        // Randevu saati henüz gelmediyse erkenden tamamlandı yapılmasını engellemek için bu kontrolü ekledim.
+        if (newStatus == AppointmentStatus.Completed && appointment.AppointmentDateTime > DateTime.Now)
+        {
+            return ServiceResult.Fail("Henüz zamanı gelmemiş (gelecek tarihli) bir randevu tamamlanamaz.");
         }
 
         if (newStatus == AppointmentStatus.Approved || newStatus == AppointmentStatus.Completed)
@@ -582,6 +469,7 @@ public class AppointmentService : IAppointmentService
             appointmentsQuery = appointmentsQuery.Where(a => a.AppointmentDateTime < endExclusiveDateTime);
         }
 
+        // SQLite decimal alanlarda doğrudan Sum/GroupBy yaparken hata verdiği için önce listeyi çekip bellekte topladım.
         var appointments = await appointmentsQuery.ToListAsync();
         var allServices = await _context.Services
             .AsNoTracking()
@@ -712,8 +600,91 @@ public class AppointmentService : IAppointmentService
 
         var existingAppointments = await query.ToListAsync();
 
+        // Hizmetin kaç dakika sürdüğünü de ekleyip mevcut randevularla saat kesişmesi olup olmadığına bakıyorum.
         return existingAppointments.Any(a =>
             requestedStart < a.AppointmentDateTime.AddMinutes(a.DurationMinutes) &&
             a.AppointmentDateTime < requestedEnd);
+    }
+
+    private static string? ValidateStatusTransition(AppointmentStatus currentStatus, AppointmentStatus newStatus)
+    {
+        switch (currentStatus)
+        {
+            case AppointmentStatus.Pending:
+                if (newStatus == AppointmentStatus.Approved || newStatus == AppointmentStatus.Rejected)
+                {
+                    return null;
+                }
+                return "Beklemede olan randevular yalnızca onaylanabilir veya reddedilebilir.";
+
+            case AppointmentStatus.Approved:
+                if (newStatus == AppointmentStatus.Completed || newStatus == AppointmentStatus.Rejected)
+                {
+                    return null;
+                }
+                return "Onaylanmış randevular yalnızca tamamlanabilir veya reddedilebilir.";
+
+            case AppointmentStatus.Completed:
+                if (newStatus == AppointmentStatus.Completed)
+                {
+                    return null;
+                }
+                return "Tamamlanmış bir randevunun durumu değiştirilemez; yalnızca muayene notu güncellenebilir.";
+
+            case AppointmentStatus.Rejected:
+                return "Reddedilmiş bir randevunun durumu değiştirilemez.";
+
+            default:
+                return "Geçersiz randevu durum geçişi.";
+        }
+    }
+
+    // Aynı Select kodunu 5 farklı sorguda tekrar yazmamak için bu yardımcı metotta topladım.
+    private static IQueryable<AppointmentSummaryDto> ProjectToSummary(IQueryable<Appointment> query)
+    {
+        return query.Select(a => new AppointmentSummaryDto
+        {
+            Id = a.Id,
+            PetId = a.PetId,
+            PetName = a.Pet != null ? a.Pet.Name : string.Empty,
+            OwnerId = a.Pet != null ? a.Pet.OwnerId : string.Empty,
+            OwnerName = a.Pet != null && a.Pet.Owner != null ? a.Pet.Owner.FullName : string.Empty,
+            VeterinarianId = a.VeterinarianId,
+            VeterinarianUserId = a.Veterinarian != null ? a.Veterinarian.UserId : string.Empty,
+            VeterinarianName = a.Veterinarian != null ? a.Veterinarian.FullName : string.Empty,
+            ServiceId = a.ServiceId,
+            ServiceName = a.Service != null ? a.Service.Name : string.Empty,
+            AppointmentDateTime = a.AppointmentDateTime,
+            DurationMinutes = a.DurationMinutes,
+            Price = a.Price,
+            Status = a.Status,
+            ExaminationNote = a.ExaminationNote
+        });
+    }
+
+    private static AppointmentSummaryDto BuildSummaryDto(
+        Appointment appointment,
+        Pet? pet,
+        Veterinarian veterinarian,
+        Service service)
+    {
+        return new AppointmentSummaryDto
+        {
+            Id = appointment.Id,
+            PetId = appointment.PetId,
+            PetName = pet != null ? pet.Name : string.Empty,
+            OwnerId = pet != null ? pet.OwnerId : string.Empty,
+            OwnerName = pet != null && pet.Owner != null ? pet.Owner.FullName : string.Empty,
+            VeterinarianId = veterinarian.Id,
+            VeterinarianUserId = veterinarian.UserId,
+            VeterinarianName = veterinarian.FullName,
+            ServiceId = service.Id,
+            ServiceName = service.Name,
+            AppointmentDateTime = appointment.AppointmentDateTime,
+            DurationMinutes = appointment.DurationMinutes,
+            Price = appointment.Price,
+            Status = appointment.Status,
+            ExaminationNote = appointment.ExaminationNote
+        };
     }
 }

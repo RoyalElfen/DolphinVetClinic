@@ -6,9 +6,11 @@ namespace VetClinicSystem.Services;
 public interface IPetService
 {
     Task<List<Pet>> GetPetsByOwnerAsync(string ownerId);
-    Task<List<Pet>> SearchPetsByNameAsync(string petName, string? ownerId = null);
+    Task<List<Pet>> SearchPetsByNameAsync(string petName, string? ownerId = null, string? veterinarianUserId = null);
     Task<int> GetTotalPetCountAsync();
     Task<Pet?> GetPetByIdAsync(int petId, string? ownerId = null);
+    Task<bool> IsPetAssignedToVeterinarianUserAsync(int petId, string veterinarianUserId);
+    string GetVaccinationStatus(DateOnly? nextDoseDate, DateOnly? referenceDate = null);
     Task<ServiceResult<Pet>> AddPetAsync(string ownerId, Pet pet);
     Task<ServiceResult<Pet>> UpdatePetAsync(string ownerId, Pet pet);
     Task<ServiceResult> DeletePetAsync(int petId, string ownerId);

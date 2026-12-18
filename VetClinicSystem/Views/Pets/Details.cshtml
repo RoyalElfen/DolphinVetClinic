@@ -1,4 +1,5 @@
 @model PetDetailsViewModel
+@inject VetClinicSystem.Services.IPetService PetService
 
 @{
     var pet = Model.Pet;
@@ -64,7 +65,7 @@
         <div class="card shadow-sm h-100 overflow-hidden">
             @if (!string.IsNullOrWhiteSpace(pet.PhotoUrl))
             {
-                <img src="@pet.PhotoUrl" alt="@pet.Name" class="card-img-top" style="height: 250px; object-fit: cover;" />
+                <img src="@pet.PhotoUrl" alt="@pet.Name" class="card-img-top vet-photo-detail-pet vet-pet-photo-contain" />
             }
             else
             {
@@ -136,8 +137,7 @@
                             <tbody>
                                 @foreach (var record in pet.VaccinationRecords)
                                 {
-                                    var isOverdue = record.NextDoseDate.HasValue && record.NextDoseDate.Value < today;
-                                    var isUpcoming = record.NextDoseDate.HasValue && record.NextDoseDate.Value >= today && record.NextDoseDate.Value <= today.AddDays(30);
+                                    var status = PetService.GetVaccinationStatus(record.NextDoseDate, today);
 
                                     <tr>
                                         <td class="fw-medium">@record.VaccineName</td>
@@ -146,25 +146,25 @@
                                             @(record.NextDoseDate.HasValue ? record.NextDoseDate.Value.ToString("dd.MM.yyyy") : "-")
                                         </td>
                                         <td class="text-nowrap">
-                                            @if (!record.NextDoseDate.HasValue)
+                                            @if (status == "Planlanmadı")
                                             {
-                                                <span class="badge text-bg-secondary">Planlanmadı</span>
+                                                <span class="badge text-bg-secondary">@status</span>
                                             }
-                                            else if (isOverdue)
+                                            else if (status == "Gecikmiş")
                                             {
-                                                var daysLate = today.DayNumber - record.NextDoseDate.Value.DayNumber;
-                                                <span class="badge text-bg-danger">Süresi Geçti (@daysLate gün)</span>
+                                                var daysLate = today.DayNumber - record.NextDoseDate!.Value.DayNumber;
+                                                <span class="badge text-bg-danger">@status (@daysLate gün)</span>
                                             }
-                                            else if (isUpcoming)
+                                            else if (status == "Yaklaşıyor")
                                             {
-                                                var daysLeft = record.NextDoseDate.Value.DayNumber - today.DayNumber;
+                                                var daysLeft = record.NextDoseDate!.Value.DayNumber - today.DayNumber;
                                                 <span class="badge text-bg-warning text-dark">
-                                                    @(daysLeft == 0 ? "Bugün!" : $"Yaklaşıyor ({daysLeft} gün)")
+                                                    @(daysLeft == 0 ? $"{status} (Bugün)" : $"{status} ({daysLeft} gün)")
                                                 </span>
                                             }
                                             else
                                             {
-                                                <span class="badge text-bg-success">Güncel</span>
+                                                <span class="badge text-bg-success">@status</span>
                                             }
                                         </td>
                                         <td class="text-muted small">@(string.IsNullOrWhiteSpace(record.Notes) ? "-" : record.Notes)</td>

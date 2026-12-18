@@ -101,14 +101,20 @@ public class HomeController : Controller
 
             model.CustomerVaccinationAlerts = pets
                 .SelectMany(p => p.VaccinationRecords
-                    .Where(v => v.NextDoseDate.HasValue && v.NextDoseDate.Value <= today.AddDays(30))
-                    .Select(v => new VaccinationAlertItem
+                    .Select(v => new
+                    {
+                        Record = v,
+                        Status = _petService.GetVaccinationStatus(v.NextDoseDate, today)
+                    })
+                    .Where(x => x.Status == "Gecikmiş" || x.Status == "Yaklaşıyor")
+                    .Select(x => new VaccinationAlertItem
                     {
                         PetId = p.Id,
                         PetName = p.Name,
-                        VaccineName = v.VaccineName,
-                        NextDoseDate = v.NextDoseDate!.Value,
-                        DaysRemaining = v.NextDoseDate.Value.DayNumber - today.DayNumber
+                        VaccineName = x.Record.VaccineName,
+                        NextDoseDate = x.Record.NextDoseDate!.Value,
+                        DaysRemaining = x.Record.NextDoseDate.Value.DayNumber - today.DayNumber,
+                        StatusText = x.Status
                     }))
                 .OrderBy(v => v.DaysRemaining)
                 .ToList();

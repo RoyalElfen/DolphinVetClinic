@@ -430,3 +430,4 @@ FodyWeavers.xsd
 *.db-shm
 *.db-wal
 VetClinicSystem/wwwroot/uploads/
+VetClinicSystem/wwwroot/images/lost-pets/

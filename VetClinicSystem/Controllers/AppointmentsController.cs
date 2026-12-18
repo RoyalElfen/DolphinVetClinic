@@ -164,6 +164,7 @@ public class AppointmentsController : Controller
         var isVeterinarian = !isAdmin && User.IsInRole("Veterinarian");
         var isCustomer = !isAdmin && !isVeterinarian;
 
+        // Kullanıcı adres çubuğundan id değiştirip başkasının randevusunu açamasın diye bu kontrolleri koydum.
         if (isCustomer && existing.OwnerId != currentUserId)
         {
             return Forbid();
@@ -223,6 +224,7 @@ public class AppointmentsController : Controller
         var isVeterinarian = !isAdmin && User.IsInRole("Veterinarian");
         var isCustomer = !isAdmin && !isVeterinarian;
 
+        // Kullanıcı adres çubuğundan id değiştirip başkasının randevusunu açamasın diye bu kontrolleri koydum.
         if (isCustomer && existing.OwnerId != currentUserId)
         {
             return Forbid();
@@ -400,6 +402,7 @@ public class AppointmentsController : Controller
             return NotFound();
         }
 
+        // Başka bir hekimin kendisine ait olmayan randevuyu onaylamasını veya not girmesini burada engelledim.
         if (User.IsInRole("Veterinarian") && !User.IsInRole("Admin"))
         {
             var userId = _userManager.GetUserId(User);
@@ -417,6 +420,7 @@ public class AppointmentsController : Controller
             }
         }
 
+        // Modaldan muayene notu tamamen silinip boş gönderildiğinde MVC bunu null yaptığı için formda alan var mı diye baktım.
         var noteToUpdate = model.ExaminationNote;
         if (noteToUpdate == null &&
             Request.HasFormContentType &&

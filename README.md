@@ -1,103 +1,276 @@
-﻿# Vet Clinic System
+﻿# Dolphin Hayvan Kliniği (DolphinVetClinic)
 
-**Öğrenci Adı Soyadı / Numarası:** Yunus Emre Kurnalı - G231210033  
-**Grup Arkadaşı:** Hasan Yahya Araboğa - B241210552  
-**Ders Grubu:** 2/A  
-**GitHub Bağlantısı:** https://github.com/RoyalElfen/Vet_Clinic_System
-
-## Proje Hakkında
-**VetClinicSystem**, ASP.NET Core MVC (.NET 10 LTS), Entity Framework Core (SQLite), ASP.NET Core Identity ve **Model Context Protocol (MCP)** kullanılarak geliştirilmiş kapsamlı bir **Veteriner Kliniği Randevu ve Hasta Takip Sistemi**dir.
-
----
-
-## Proje Özellikleri
-
-### Ziyaretçi (Giriş Yapmamış Kullanıcı)
-- Veritabanından dinamik olarak çekilen klinik iletişim bilgileri ve çalışma saatlerini içeren karşılama ekranı.
-- Klinikte sunulan hizmetlerin (süre ve ücret bilgileriyle) ve uzman veteriner hekimlerin çalışma saatleriyle görüntülenmesi.
-- Kayıt olma ekranından hesap oluşturulduğunda otomatik olarak **`Customer`** (Hasta Sahibi) rolüne atanma ve anında oturum açma.
-
-### Müşteri (`Customer`) Rolü
-- **Rol Bazlı Kontrol Paneli:** Kayıtlı evcil hayvan sayısı, yaklaşan randevular ve 30 gün içindeki/gecikmiş aşı hatırlatmaları.
-- **Evcil Hayvan Yönetimi:** Fotoğraf yükleme destekli (`.jpg`, `.jpeg`, `.png`, `.webp`, maks. 2 MB) hayvan ekleme, düzenleme, silme ve yaş hesaplamalı detay görüntüleme (sıkı sahiplik kontrolü ile).
-- **Aşı Takibi (`VaccinationRecord`):** Evcil hayvanlara aşı kaydı ekleme/silme ve sonraki doz tarihine göre görsel durum rozetleri (`Güncel`, `Yaklaşıyor`, `Süresi Geçti`).
-- **Online Randevu Alma:** Hizmet seçimine göre o hizmeti verebilen veterinerlerin dinamik filtrelenmesi, seçilen tarihte hekimin çalışma saatleri ve mevcut randevularına göre çakışmayan uygun saat dilimlerinin (`fetch` / JSON) listelenmesi.
-
-### Veteriner Hekim (`Veterinarian`) Rolü
-- **Hekim Kontrol Paneli:** Onay bekleyen, bugünkü ve yaklaşan randevu sayıları ile son randevuların özeti.
-- **Randevu ve Muayene Yönetimi:** Yalnızca kendisine atanmış randevuları görüntüleme, talepleri **Onaylama** (`Approved`) veya **Reddetme** (`Rejected`), onaylı randevuları **Hekim Muayene Notu** ekleyerek **Tamamlama** (`Completed`).
-
-### Yönetici (`Admin`) Rolü
-- **Yönetici Kontrol Paneli:** Toplam hizmet, veteriner, kayıtlı evcil hayvan ve durumlarına göre randevu istatistikleri.
-- **Klinik Yönetimi:** Klinik adı, adresi, telefonu ve açılış/kapanış saatlerini güncelleme.
-- **Hizmet Yönetimi:** Hizmet ekleme, düzenleme ve silme (aktif/geçmiş randevusu bulunan hizmetler için silme koruması).
-- **Veteriner ve Mesai Yönetimi:** Veteriner hekimlerin uzmanlık alanlarını, çoka-çok (`Many-to-Many`) hizmet eşleşmelerini ve haftalık çalışma gün/saatlerini (`VeterinarianAvailability`) çakışma kontrolüyle yönetme.
-- **Tüm Randevular:** Klinik genelindeki tüm randevuları duruma göre filtreleme ve yönetme.
+- **Proje:** Dolphin Hayvan Kliniği (`DolphinVetClinic`)
+- **Öğrenci No:** g231210033
+- **Ad Soyad:** Yunus Emre Kurnalı
+- **Ders Grubu:** 2A (2. Öğretim A Grubu)
+- **GitHub Deposu:** https://github.com/RoyalElfen/DolphinVetClinic
+- **Not (Bireysel Teslim):** Projeye iki kişilik grup olarak başladım, grup ayrıldıktan sonra projeyi tek başıma tamamladım ve bu depodan bireysel olarak teslim ediyorum. 27.11.2026'dan itibaren yaptığım commit'leri silmeden bu depoya taşıdım, ilk commit'ler eski grup deposunda da duruyor: https://github.com/RoyalElfen/Vet_Clinic_System. Geçmişte görünen `Hachan12` kullanıcısına ait 4 commit ("Add files via upload") grup döneminden kaldı; bu commit'lerle eklenen dosyalar son sürümde yok.
 
 ---
 
-## Kullanılan Teknolojiler ve Mimari
+## 1. Proje Özeti ve Mimari
 
-- **Platform & Çatı:** .NET 10 LTS, ASP.NET Core MVC & Razor Pages
-- **Veritabanı & ORM:** Entity Framework Core `10.0.13`, SQLite (`app.db`)
-- **Kimlik Doğrulama & Yetkilendirme:** ASP.NET Core Identity (`ApplicationUser`, Rol tabanlı yetkilendirme: `Admin`, `Veterinarian`, `Customer`, Anti-Forgery koruması)
-- **Önyüz (Frontend):** Bootstrap 5, petrol yeşili / teal klinik teması, jQuery Validation (istemci + sunucu tarafı doğrulama), Fetch API
-- **Yapay Zeka Entegrasyonu:** `ModelContextProtocol.AspNetCore` (`2.4.1`) ile Streamable HTTP MCP Sunucusu
-- **Katmanlı Proje Yapısı:**
-  - `Models/`: Veritabanı varlık sınıfları (`ApplicationUser`, `Clinic`, `Service`, `Veterinarian`, `VeterinarianAvailability`, `Pet`, `VaccinationRecord`, `Appointment`, `AppointmentStatus`)
-  - `Data/`: `ApplicationDbContext`, EF Core Migrations ve idempotent `DbInitializer` (Seed Data)
-  - `DTOs/`: Veri transfer modelleri ve standart `ServiceResult` / `ServiceResult<T>` sarmalayıcıları
-  - `Services/`: İş kuralları ve çakışma/sahiplik kontrolleri (`ClinicService`, `PetService`, `AppointmentService`)
-  - `ViewModels/`: Ekranlara özel form ve görünüm modelleri
-  - `Controllers/` & `Views/`: Rol bazlı MVC denetleyicileri ve Türkçe Razor arayüzleri
-  - `McpTools/`: Yapay zeka istemcileri için MCP araçları (`ClinicMcpTools`)
+Bu projeyi Web Programlama dersi için Bursa/Nilüfer'de hizmet veren **Dolphin Hayvan Kliniği** senaryosu üzerinden geliştirdim. Uygulamada hayvan sahiplerinin kendi evcil hayvanlarını ve aşı takvimlerini takip edebilmesini, hekimlerin çalışma saatlerine göre çakışmasız online randevu alabilmesini, veterinerlerin muayene notu girebilmesini ve kliniğin kayıp hayvan ilanlarını yayınlayabilmesini amaçladım.
 
----
+Altyapıda **ASP.NET Core MVC (.NET 10)**, **Entity Framework Core (Code-First + Migration)**, **SQLite** ve rol bazlı kimlik doğrulama için **ASP.NET Core Identity** (`Admin`, `Veterinarian`, `Customer`) kullandım. İş kurallarını controller içine yığmamak için `Services/` katmanına (`ClinicService`, `PetService`, `AppointmentService`, `LostPetService`) ayırdım. Böylece hem MVC ekranları, hem `/api/clinic/*` altındaki **REST API** uçları, hem de `/mcp` ucunda Streamable HTTP transport ve **HTTP Basic Auth** (veya aktif Cookie oturumu) ile çalışan **MCP sunucusu** (`ModelContextProtocol.AspNetCore`) birebir aynı servis katmanını kullanıyor.
 
-## Kurulum ve Çalıştırma Adımları
-
-1. Depoyu klonlayın ve proje dizinine geçin:
-   ```bash
-   git clone https://github.com/RoyalElfen/Vet_Clinic_System.git
-   cd Vet_Clinic_System/VetClinicSystem
-   ```
-
-2. Veritabanı şemasını oluşturun / güncelleyin (uygulama ilk açılışta `DbInitializer` üzerinden otomatik `MigrateAsync` ve örnek veri yüklemesi de yapmaktadır):
-   ```bash
-   dotnet ef database update
-   ```
-
-3. Projeyi derleyin ve çalıştırın:
-   ```bash
-   dotnet build
-   dotnet run
-   ```
-
-4. Tarayıcıdan konsolda belirtilen adrese (örn. `https://localhost:7140` veya `http://localhost:5105`) gidin.
+Proje klasör yapısını şu şekilde tuttum:
+- `Models/`: Veritabanı tablolarına karşılık gelen entity ve enum sınıfları
+- `Data/`: `ApplicationDbContext`, EF Core migration dosyaları ve başlangıç verilerini kuran `DbInitializer`
+- `Services/`: Randevu çakışma hesabı, durum geçişleri, aşı durumu hesaplama ve yetki/sahiplik kontrolleri
+- `DTOs/` & `ViewModels/`: API veri transfer modelleri, `ServiceResult` yapısı ve form doğrulama modelleri
+- `Controllers/` & `Controllers/Api/`: MVC controller sınıfları ve `ClinicApiController`
+- `McpTools/`: `/mcp` ucunu koruyan `BasicAuthenticationHandler` ve yapay zeka araçlarını barındıran `ClinicMcpTools`
+- `Views/` & `wwwroot/`: Bootstrap 5 ve açık mavi klinik temasıyla hazırladığım Razor arayüzleri
 
 ---
 
-## Hazır Test Hesapları
+## 2. Roller ve İş Kuralları
 
-Uygulama ilk çalıştırıldığında `DbInitializer` tarafından aşağıdaki roller, test kullanıcıları ve örnek klinik/hizmet/veteriner/hayvan verileri otomatik olarak oluşturulur:
+Uygulamada üç temel rol ve veri izolasyonu (IDOR koruması) bulunuyor:
+
+- **Müşteri (`Customer`):** Kayıt sayfasından üye olan kullanıcı otomatik olarak bu rolü alıyor. Kendi evcil hayvanlarını (tür, ırk, doğum tarihi, kilo ve opsiyonel fotoğrafla) ekleyip düzenleyebiliyor, aşı geçmişini görebiliyor ve uygun saat dilimlerine randevu alabiliyor. Adres çubuğundan `id` değiştirerek başka bir müşterinin hayvanına veya randevusuna erişemiyor (`403` / Erişim Engellendi).
+- **Veteriner (`Veterinarian`):** Sadece kendisine atanmış randevuları ve bu randevulardaki hayvanların aşı kayıtlarını görebiliyor; başka hekimin hastasına erişemiyor. Bekleyen randevuları onaylayabiliyor veya reddedebiliyor, randevu zamanı geldiğinde muayene notu yazarak randevuyu tamamlayabiliyor.
+- **Yönetici (`Admin`):** Klinik iletişim ve açılış/kapanış saatlerini, hizmetleri (süre ve ücret), veteriner hekim hesaplarını ve haftalık mesai saatlerini, tüm randevuları, REST API tabanlı rapor ekranını ve kayıp hayvan ilanlarını yönetiyor.
+
+### Uyguladığım Temel İş Kuralları
+- **Hizmet Süresi Dahil Randevu Çakışma Engeli:** Boş randevu slotlarını hesaplarken sadece başlangıç saatine değil, seçilen hizmetin süresine (`DurationMinutes`, örn. 20 dk aşı veya 90 dk kısırlaştırma) ve klinik/hekim mesai kesişimine baktım. Dolu veya geçmiş saatlere randevu alınmasını engelledim.
+- **Randevu Durum Geçişleri:** Randevular `Pending` (Beklemede) olarak oluşur. Yalnızca `Pending -> Approved / Rejected` ve `Approved -> Completed / Rejected` geçişlerine izin verdim; ayrıca tarihi henüz gelmemiş ileri tarihli bir randevunun yanlışlıkla `Completed` yapılmasını kapattım.
+- **Tek Merkezli Aşı Durum Rozetleri:** Sonraki doz tarihine göre aşı durumunu `PetService.GetVaccinationStatus` içinde tek yerde hesapladım: 30 günden fazla varsa `Güncel`, 30 gün ve altındaysa `Yaklaşıyor`, tarihi geçmişse `Gecikmiş`, sonraki doz girilmediyse `Planlanmadı` rozeti çıkıyor.
+- **Kayıp İlanları (`LostPet`):** Üst menüdeki **Kayıp İlanları** sayfasını giriş yapmamış ziyaretçiler dahil herkesin okuyabileceği şekilde (`[AllowAnonymous]`) bıraktım. Yeni ilan açma, fotoğraf yükleme, düzenleme, silme ve `Aranıyor` / `Bulundu` durumunu değiştirme işlemlerini ise sadece `Admin` rolüne açtım.
+
+---
+
+## 3. Veritabanı Modeli (ER Diyagramı)
+
+Veritabanını EF Core Code-First ile kurdum. `Clinic` altında hizmetler (`Service`) ve hekimler (`Veterinarian`) yer alıyor. Hekimlerin hangi hizmetleri verebildiğini çoka-çok (`VeterinarianServices` ara tablosu), çalışma gün ve saatlerini ise bire-çok (`VeterinarianAvailability`) ilişkiyle tuttum. Her `Veterinarian` kaydı giriş yapabilmesi için bire-bir `ApplicationUser` hesabına bağlı. Müşteriler (`ApplicationUser`) birden fazla `Pet` kaydedebiliyor; her hayvanın birden çok `VaccinationRecord` ve `Appointment` kaydı olabiliyor. Geçmiş randevusu bulunan hayvan, hizmet veya hekimlerin yanlışlıkla silinip veriyi bozmaması için `Appointment` bağlantılarında `DeleteBehavior.Restrict` kullandım. `LostPet` tablosunu ise kliniğin genel duyuru panosu olduğu için bağımsız tuttum.
+
+```mermaid
+erDiagram
+    ApplicationUser ||--o{ Pet : "sahibi"
+    ApplicationUser ||--o| Veterinarian : "kullanici_hesabi"
+    Clinic ||--o{ Service : "sunar"
+    Clinic ||--o{ Veterinarian : "gorevlendirir"
+    Veterinarian }o--o{ Service : "VeterinarianServices"
+    Veterinarian ||--o{ VeterinarianAvailability : "calisma_saati"
+    Pet ||--o{ VaccinationRecord : "asi_gecmisi"
+    Pet ||--o{ Appointment : "randevu"
+    Veterinarian ||--o{ Appointment : "muayene_eder"
+    Service ||--o{ Appointment : "uygulanir"
+
+    ApplicationUser {
+        string Id PK
+        string Email
+        string FullName
+        DateTime CreatedAt
+    }
+
+    Clinic {
+        int Id PK
+        string Name
+        string Address
+        string Phone
+        TimeOnly OpeningTime
+        TimeOnly ClosingTime
+    }
+
+    Service {
+        int Id PK
+        int ClinicId FK
+        string Name
+        string Description
+        int DurationMinutes
+        decimal Price
+    }
+
+    Veterinarian {
+        int Id PK
+        int ClinicId FK
+        string UserId FK
+        string FullName
+        string Specialty
+    }
+
+    VeterinarianAvailability {
+        int Id PK
+        int VeterinarianId FK
+        int DayOfWeek
+        TimeOnly StartTime
+        TimeOnly EndTime
+    }
+
+    Pet {
+        int Id PK
+        string OwnerId FK
+        string Name
+        string Species
+        string Breed
+        DateOnly BirthDate
+        double WeightKg
+        string PhotoUrl
+    }
+
+    VaccinationRecord {
+        int Id PK
+        int PetId FK
+        string VaccineName
+        DateOnly AdministeredDate
+        DateOnly NextDoseDate
+        string Notes
+    }
+
+    Appointment {
+        int Id PK
+        int PetId FK
+        int VeterinarianId FK
+        int ServiceId FK
+        DateTime AppointmentDateTime
+        int DurationMinutes
+        decimal Price
+        int Status
+        string ExaminationNote
+    }
+
+    LostPet {
+        int Id PK
+        string Name
+        string SpeciesAndBreed
+        string AgeText
+        string LastSeenLocation
+        string DescriptionOrContact
+        string PhotoPath
+        int Status
+        DateTime CreatedAt
+    }
+```
+
+---
+
+## 4. REST API Uçları ve Örnek İstek / Cevap
+
+`Controllers/Api/ClinicApiController.cs` altında doğrudan Entity döndürmek yerine `DTOs/` klasöründeki DTO sınıflarını ve uygun HTTP durum kodlarını (`200`, `201`, `400`, `401`, `403`, `404`) kullandım. Ayrıca `/api/*` yollarına yetkisiz istek geldiğinde HTML login sayfasına `302` yönlendirmesi yapmaması, doğrudan `401`/`403` dönmesi için `Program.cs` içinde cookie event ayarı ekledim. Ön yüzde Admin menüsündeki **Raporlar (API)** sayfası bu uçları JavaScript `fetch` ile canlı olarak tüketiyor.
+
+| Metot | Route | Yetki | Dönen DTO | Açıklama |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/clinic/veterinarians?specialty=...` | Herkese Açık | `List<VeterinarianApiDto>` | Hekimleri, verdikleri hizmetleri ve mesai günlerini uzmanlık filtresiyle listeler. |
+| `GET` | `/api/clinic/available-vets?serviceId=1&date=2026-12-21` | Herkese Açık | `List<AvailableVetApiDto>` | Seçilen tarihte ilgili hizmeti verebilen ve boş slotu bulunan hekimleri getirir. |
+| `GET` | `/api/clinic/pets/{petId}/vaccinations` | `[Authorize]` | `PetVaccinationReportDto` | Hayvanın geçmiş ve yaklaşan aşılarını döner (yetkisiz erişimde `403 Forbidden`). |
+| `GET` | `/api/clinic/reports/services?startDate=...&endDate=...` | `Admin` | `List<ServiceRevenueReportDto>` | Hizmet bazında toplam randevu, tamamlanan randevu ve ciro raporunu hesaplar. |
+| `POST` | `/api/clinic/appointments` | `Customer` | `AppointmentSummaryDto` | `CreateAppointmentDto` ile yeni randevu oluşturur ve `201 Created` döner. |
+
+### Örnek İstek ve JSON Yanıt (`GET /api/clinic/reports/services`)
+
+**İstek:**
+```http
+GET /api/clinic/reports/services?startDate=2026-12-01&endDate=2026-12-31 HTTP/1.1
+Host: localhost:5070
+Accept: application/json
+```
+
+**Yanıt (`200 OK`):**
+```json
+[
+  {
+    "serviceId": 1,
+    "serviceName": "Genel Muayene",
+    "totalAppointments": 3,
+    "completedAppointments": 2,
+    "totalRevenue": 1500.00
+  },
+  {
+    "serviceId": 2,
+    "serviceName": "Aşı Uygulaması",
+    "totalAppointments": 2,
+    "completedAppointments": 1,
+    "totalRevenue": 600.00
+  }
+]
+```
+
+---
+
+## 5. MCP (Model Context Protocol) Araçları
+
+Yapay zeka asistanlarının ve MCP Inspector'ın uygulamaya bağlanabilmesi için `Program.cs` içinde `/mcp` ucunu yayınladım ve `McpPolicy` ile koruma altına aldım. Dış istemcilerde tarayıcı çerezi bulunmadığı için `BasicAuthenticationHandler` yazdım; böylece istemci `Authorization: Basic <base64(email:sifre)>` başlığı gönderdiğinde Identity üzerinden kullanıcı ve rolü doğrulanıyor, her araç yalnızca o kullanıcının görmeye yetkili olduğu veriyi döndürüyor.
+
+`McpTools/ClinicMcpTools.cs` içinde tanımladığım 6 araç:
+
+| Araç Adı | Tür | Parametreler | İşlevi |
+| :--- | :--- | :--- | :--- |
+| `GetClinicInfoAndServices` | Okuma (`ReadOnly`) | *(yok)* | Kliniğin adres, telefon, çalışma saatleri ve hizmet/ücret listesini döner. |
+| `GetVeterinarians` | Okuma (`ReadOnly`) | *(yok)* | Hekimleri uzmanlıkları, verdikleri hizmetler ve haftalık mesaileriyle listeler. |
+| `GetAvailableAppointmentSlots` | Okuma (`ReadOnly`) | `veterinarianId`, `serviceId`, `date` (`yyyy-MM-dd`) | Seçilen hekim, hizmet ve gün için boş randevu saatlerini hesaplar. |
+| `GetAppointmentsByDate` | Okuma (`ReadOnly`) | `date` (`yyyy-MM-dd`), `veterinarianId?` | Verilen tarihteki randevuları kullanıcının rolüne göre filtreleyerek getirir. |
+| `GetPetVaccinationSummary` | Okuma (`ReadOnly`) | `petName` | Kullanıcının erişebildiği hayvanları isme göre bulup geçmiş ve yaklaşan aşılarını özetler. |
+| `CreateAppointment` | **Yazma (`ReadOnly = false`)** | `petId`, `veterinarianId`, `serviceId`, `dateTime` (`yyyy-MM-dd HH:mm`) | Giriş yapan müşteri adına kendi hayvanı için `Pending` durumunda yeni randevu oluşturur; çakışma veya mesai hatası varsa nedenini açıklar. |
+
+### MCP Inspector ile Bağlanma
+
+Uygulama çalışırken MCP Inspector'ı (`npx @modelcontextprotocol/inspector`) açıp şu ayarlarla bağlandım:
+
+- **Transport:** Streamable HTTP
+- **URL:** `http://localhost:5070/mcp`
+- **Header:** `Authorization: Basic <base64(email:sifre)>` (örneğin müşteri hesabı `musteri@vetclinic.com:User123!`)
+
+Başlık gönderilmezse ve tarayıcıda açık bir oturum da yoksa `/mcp` ucu `401 Unauthorized` döner.
+
+### MCP İstemci Test Görüntüleri
+
+**MCP Araç Listesi ve Sorgu Testi:**
+![MCP Test](docs/screenshots/mcp-test.png)
+
+**MCP Üzerinden Randevu Oluşturma (`CreateAppointment`):**
+![MCP Randevu Oluşturma](docs/screenshots/mcp-create.png)
+
+---
+
+## 6. Kurulum ve Çalıştırma
+
+Projede yerel SQLite veritabanı (`DataSource=app.db`) kullandığım için harici bir veritabanı sunucusu veya ek bağlantı ayarı gerekmez. Uygulama ilk kez ayağa kalktığında `DbInitializer` otomatik olarak migration'ları uygular, rolleri ve örnek kayıtları oluşturur.
+
+```bash
+cd VetClinicSystem
+dotnet restore
+dotnet build
+dotnet run
+```
+
+Çalıştırdıktan sonra konsolda görünen adresten (varsayılan `http://localhost:5070` veya `https://localhost:7039`) uygulamaya erişebilirsiniz.
+
+### Test Hesapları
+
+*(Not: Aşağıdaki hesaplar geliştirme ve değerlendirme testi için `DbInitializer` tarafından yerel SQLite veritabanına eklenen örnek kullanıcılardır; ayrıca şartnamede istenen öğrenci numaralı yönetici hesabı da başlangıçta otomatik tanımlanır.)*
 
 | Rol | Ad Soyad | E-posta | Şifre | Açıklama |
 | :--- | :--- | :--- | :--- | :--- |
-| **Admin** | Sistem Yöneticisi | `admin@vetclinic.com` | `Admin123!` | Klinik, hizmet, veteriner ve tüm randevuların yönetimi |
-| **Veterinarian** | Dr. Ayşe Yılmaz | `dr.ayse@vetclinic.com` | `Vet123!` | İç Hastalıkları ve Aşılama (Pzt–Cum 09:00–17:00) |
-| **Veterinarian** | Dr. Mehmet Kaya | `dr.mehmet@vetclinic.com` | `Vet123!` | Cerrahi ve Ortopedi (Pzt–Cum 10:00–18:00) |
-| **Customer** | Ahmet Demir | `musteri@vetclinic.com` | `User123!` | Örnek evcil hayvan (`Pamuk`) ve aşı kaydı tanımlı müşteri |
+| **Admin** | Yunus Emre Kurnalı | `g231210033@sakarya.edu.tr` | `sau` | Şartnamede istenen öğrenci numaralı yönetici hesabı |
+| **Admin** | Sistem Yöneticisi | `admin@vetclinic.com` | `Admin123!` | Klinik, hizmet, hekim, rapor ve kayıp ilanları yönetimi |
+| **Veterinarian** | Yunus Emre Kurnalı | `dr.yunus@vetclinic.com` | `Vet123!` | İç Hastalıkları ve Aşılama (Pzt–Cum 09:00–17:00) |
+| **Veterinarian** | Anıl Ege Işık | `dr.anil@vetclinic.com` | `Vet123!` | Cerrahi ve Ortopedi (Pzt–Cum 10:00–18:00) |
+| **Customer** | Ahmet Demir | `musteri@vetclinic.com` | `User123!` | Örnek hayvan (`Pamuk`) ve aşı kaydı tanımlı müşteri |
 
 ---
 
-## Model Context Protocol (MCP) Entegrasyonu
+## 7. Uygulama Ekran Görüntüleri
 
-Uygulama çalışırken aynı host üzerinde **`/mcp`** adresinden Streamable HTTP tabanlı bir MCP sunucusu yayınlanır (örn. `http://localhost:5105/mcp`). MCP destekli yapay zeka istemcileri bu endpoint'e bağlanarak aşağıdaki salt-okunur (`ReadOnly`) klinik araçlarını kullanabilir:
+### Ana Sayfa (Ziyaretçi Karşılama Ekranı)
+![Ana Sayfa](docs/screenshots/anasayfa.png)
 
-| Araç Adı (`Tool`) | Parametreler | Açıklama |
-| :--- | :--- | :--- |
-| `GetClinicInfoAndServices` | *(yok)* | Klinik iletişim bilgilerini, açılış/kapanış saatlerini ve tüm hizmetleri (Id, ad, açıklama, süre, ücret) döndürür. |
-| `GetVeterinarians` | *(yok)* | Veteriner hekimleri; Id, ad soyad, uzmanlık alanı, verdikleri hizmetler ve haftalık çalışma saatleriyle listeler. |
-| `GetAvailableAppointmentSlots` | `veterinarianId` (`int`), `serviceId` (`int`), `date` (`string`, `yyyy-MM-dd`) | Belirtilen veteriner, hizmet ve tarih için uygun/dolu randevu saat dilimlerini hesaplar. |
-| `GetAppointmentsByDate` | `date` (`string`, `yyyy-MM-dd`), `veterinarianId` (`int?`, opsiyonel) | Verilen tarihteki randevu özetlerini (hasta, sahip, hekim, hizmet, saat aralığı, durum ve muayene notu) döndürür. |
-| `GetPetVaccinationSummary` | `petName` (`string`) | Hayvan adına göre kayıtlı hayvanları, yapılan aşıları ve yaklaşan/gecikmiş sonraki doz tarihlerini özetler. |
+### Kayıp İlanları — Ziyaretçi (Herkese Açık) Görünümü
+![Kayıp İlanları Misafir Görünümü](docs/screenshots/kayip-misafir.png)
+
+### Kayıp İlanları — Admin Yönetim Görünümü
+![Kayıp İlanları Admin Görünümü](docs/screenshots/kayip-admin.png)
+
+### Yönetici (Admin) Kontrol Paneli
+![Admin Paneli](docs/screenshots/admin-panel.png)
+
+### REST API Tabanlı Raporlar ve Müsaitlik Sorgulama
+![REST API Raporları](docs/screenshots/api-rapor.png)
+
+### Veteriner Hekim Kontrol Paneli
+![Veteriner Paneli](docs/screenshots/vet-panel.png)
+
+### Müşteri (Hayvan Sahibi) Kontrol Paneli
+![Müşteri Paneli](docs/screenshots/musteri-panel.png)

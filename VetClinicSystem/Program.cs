@@ -18,6 +18,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
+// Ödev şartnamesindeki "sau" şifresi 3 karakter olduğu için Identity şifre kurallarını buna uygun ayarladım.
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 {
     options.SignIn.RequireConfirmedAccount = false;
@@ -30,6 +31,35 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
+// API uçlarına giriş yapmadan istek atılınca HTML login sayfasına yönlendirmek yerine 401/403 dönsün diye ekledim.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+});
+
+// Dışarıdan bağlanan MCP istemcileri de kullanıcı doğrulaması yapabilsin diye Basic Auth şemasını tanımladım.
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>("BasicAuthentication", null);
 
@@ -47,6 +77,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IClinicService, ClinicService>();
 builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<ILostPetService, LostPetService>();
 
 builder.Services.AddControllersWithViews();
 
@@ -69,6 +100,7 @@ else
 
 app.UseHttpsRedirection();
 
+// Türkçe işletim sisteminde 4.2 gibi ondalık değerler 42 olarak yanlış parse edilmesin diye nokta ayırıcısını sabitledim.
 var trCulture = (CultureInfo)new CultureInfo("tr-TR").Clone();
 trCulture.NumberFormat.NumberDecimalSeparator = ".";
 trCulture.NumberFormat.CurrencyDecimalSeparator = ".";

@@ -25,7 +25,10 @@ public class PetService : IPetService
             .ToListAsync();
     }
 
-    public async Task<List<Pet>> SearchPetsByNameAsync(string petName, string? ownerId = null)
+    public async Task<List<Pet>> SearchPetsByNameAsync(
+        string petName,
+        string? ownerId = null,
+        string? veterinarianUserId = null)
     {
         if (string.IsNullOrWhiteSpace(petName))
         {
@@ -39,9 +42,17 @@ public class PetService : IPetService
             .Include(p => p.VaccinationRecords.OrderByDescending(v => v.AdministeredDate))
             .AsQueryable();
 
+        // Müşteri arama yaptığında sadece kendi hayvanlarını görebilsin diye filtreledim.
         if (!string.IsNullOrWhiteSpace(ownerId))
         {
             query = query.Where(p => p.OwnerId == ownerId);
+        }
+
+        // Veteriner de sistemdeki tüm hayvanları değil, sadece kendisine randevusu olanları arayabilsin diye ekledim.
+        if (!string.IsNullOrWhiteSpace(veterinarianUserId))
+        {
+            query = query.Where(p => p.Appointments.Any(a =>
+                a.Veterinarian != null && a.Veterinarian.UserId == veterinarianUserId));
         }
 
         query = query.Where(p => EF.Functions.Like(p.Name, "%" + search + "%"));
@@ -71,6 +82,44 @@ public class PetService : IPetService
         }
 
         return await query.FirstOrDefaultAsync(p => p.Id == petId);
+    }
+
+    // Veterinerin bu hayvana bakma yetkisi var mı anlamak için kendisine atanmış bir randevusu olup olmadığını kontrol ediyorum.
+    public async Task<bool> IsPetAssignedToVeterinarianUserAsync(int petId, string veterinarianUserId)
+    {
+        if (petId <= 0 || string.IsNullOrWhiteSpace(veterinarianUserId))
+        {
+            return false;
+        }
+
+        return await _context.Appointments
+            .AsNoTracking()
+            .AnyAsync(a =>
+                a.PetId == petId &&
+                a.Veterinarian != null &&
+                a.Veterinarian.UserId == veterinarianUserId);
+    }
+
+    // Aşı durumu sayfalarda, API'de ve MCP'de farklı yazmasın diye 30 gün hesabını tek metotta birleştirdim.
+    public string GetVaccinationStatus(DateOnly? nextDoseDate, DateOnly? referenceDate = null)
+    {
+        if (!nextDoseDate.HasValue)
+        {
+            return "Planlanmadı";
+        }
+
+        var today = referenceDate ?? DateOnly.FromDateTime(DateTime.Today);
+        if (nextDoseDate.Value < today)
+        {
+            return "Gecikmiş";
+        }
+
+        if (nextDoseDate.Value <= today.AddDays(30))
+        {
+            return "Yaklaşıyor";
+        }
+
+        return "Güncel";
     }
 
     public async Task<ServiceResult<Pet>> AddPetAsync(string ownerId, Pet pet)

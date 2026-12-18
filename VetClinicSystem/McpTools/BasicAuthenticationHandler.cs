@@ -8,6 +8,7 @@ using VetClinicSystem.Models;
 
 namespace VetClinicSystem.McpTools;
 
+// MCP Inspector gibi araçlarda tarayıcı oturumu olmadığı için /mcp ucuna Basic Auth ile bağlanabilmeyi sağladım.
 public class BasicAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
     private readonly UserManager<ApplicationUser> _userManager;
@@ -27,7 +28,7 @@ public class BasicAuthenticationHandler : AuthenticationHandler<AuthenticationSc
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        // 1. Authorization: Basic <base64(email:password)> başlığı varsa doğrula
+        // Önce Authorization başlığında Basic email:şifre gelmiş mi diye bakıp Identity üzerinden doğruluyorum.
         if (Request.Headers.TryGetValue("Authorization", out var authHeaderValues))
         {
             if (AuthenticationHeaderValue.TryParse(authHeaderValues.ToString(), out var authHeader) &&
@@ -66,7 +67,7 @@ public class BasicAuthenticationHandler : AuthenticationHandler<AuthenticationSc
             }
         }
 
-        // 2. Basic başlığı yoksa mevcut tarayıcı Identity Cookie oturumunu kontrol et
+        // Basic başlığı yoksa tarayıcıdan giriş yapılmış mevcut çerez oturumunu kabul ediyorum.
         var cookieResult = await Context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
         if (cookieResult.Succeeded && cookieResult.Principal != null)
         {

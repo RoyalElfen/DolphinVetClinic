@@ -46,5 +46,6 @@ public class VaccinationAlertItem
     public string VaccineName { get; set; } = string.Empty;
     public DateOnly NextDoseDate { get; set; }
     public int DaysRemaining { get; set; }
-    public bool IsOverdue => DaysRemaining < 0;
+    public string StatusText { get; set; } = string.Empty;
+    public bool IsOverdue => StatusText == "Gecikmiş";
 }

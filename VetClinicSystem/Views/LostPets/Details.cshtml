@@ -1,0 +1,95 @@
+@model LostPet
+
+@{
+    ViewData["Title"] = $"{Model.Name} - Kayıp İlanı Detayı";
+    var photoUrl = string.IsNullOrWhiteSpace(Model.PhotoPath)
+        ? "/images/default-lost-pet.svg"
+        : Model.PhotoPath;
+    var imgClass = string.Equals(photoUrl, "/images/default-lost-pet.svg", StringComparison.OrdinalIgnoreCase)
+        ? "w-100 vet-photo-detail-lost vet-pet-photo-default"
+        : "w-100 vet-photo-detail-lost vet-pet-photo-contain";
+
+    var badgeText = Model.Status == LostPetStatus.Found ? "Bulundu" : "Aranıyor";
+    var badgeClass = Model.Status == LostPetStatus.Found
+        ? "badge text-bg-success fs-6"
+        : "badge text-bg-warning text-dark fs-6";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <span class="badge vet-badge-teal mb-1">Kayıp Evcil Hayvan İlanı</span>
+        <h1 class="h3 fw-bold mb-1">@Model.Name</h1>
+        <p class="text-muted mb-0">@Model.SpeciesAndBreed &middot; İlan Tarihi: @Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @* Detay sayfasını herkes görebilir ama ilanı bulundu yapma, düzenleme ve silme butonlarını sadece Admin'e açtım *@
+        @if (User.IsInRole("Admin"))
+        {
+            var targetStatus = Model.Status == LostPetStatus.Searching
+                ? LostPetStatus.Found
+                : LostPetStatus.Searching;
+            var statusBtnText = Model.Status == LostPetStatus.Searching
+                ? "Bulundu Olarak İşaretle"
+                : "Tekrar Aranıyor Yap";
+            var statusBtnClass = Model.Status == LostPetStatus.Searching
+                ? "btn-success"
+                : "btn-warning text-dark";
+
+            <form asp-action="UpdateStatus" method="post" class="d-inline">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="newStatus" value="@targetStatus" />
+                <input type="hidden" name="returnToDetails" value="true" />
+                <button type="submit" class="btn @statusBtnClass">@statusBtnText</button>
+            </form>
+
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Düzenle</a>
+
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline"
+                  onsubmit="return confirm('Bu kayıp ilanını silmek istediğinize emin misiniz?');">
+                <button type="submit" class="btn btn-outline-danger">İlanı Sil</button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">İlanlara Dön</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm overflow-hidden">
+            <img src="@photoUrl" alt="@Model.Name" class="@imgClass" />
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+                    <span class="text-uppercase small text-muted fw-semibold">İlan Durumu</span>
+                    <span class="@badgeClass">@badgeText</span>
+                </div>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-muted">Ad</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.Name</dd>
+
+                    <dt class="col-sm-4 text-muted">Tür / Cins</dt>
+                    <dd class="col-sm-8 fw-medium">@Model.SpeciesAndBreed</dd>
+
+                    <dt class="col-sm-4 text-muted">Yaş</dt>
+                    <dd class="col-sm-8">@Model.AgeText</dd>
+
+                    <dt class="col-sm-4 text-muted">Kaybolduğu Yer</dt>
+                    <dd class="col-sm-8 fw-medium">@Model.LastSeenLocation</dd>
+
+                    <dt class="col-sm-4 text-muted mb-0">Yayınlanma Tarihi</dt>
+                    <dd class="col-sm-8 mb-0">@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+                </dl>
+
+                <div class="p-3 rounded-3 border" style="background-color: var(--vet-primary-bg);">
+                    <h2 class="h6 fw-bold vet-text-teal mb-2">Açıklama &amp; İletişim Notu</h2>
+                    <p class="mb-0" style="white-space: pre-line;">@Model.DescriptionOrContact</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -18,6 +18,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Pet> Pets { get; set; }
     public DbSet<VaccinationRecord> VaccinationRecords { get; set; }
     public DbSet<Appointment> Appointments { get; set; }
+    public DbSet<LostPet> LostPets { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

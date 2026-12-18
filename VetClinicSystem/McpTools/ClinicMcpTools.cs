@@ -318,10 +318,13 @@ public class ClinicMcpTools
             return ToErrorJson("Lütfen sorgulanacak evcil hayvanın adını giriniz.");
         }
 
-        var isStaff = user.IsInRole("Admin") || user.IsInRole("Veterinarian");
-        var ownerIdFilter = isStaff ? null : userId;
+        // MCP aracından sorgu atıldığında da müşteri başkasının hayvanını göremesin, veteriner de sadece kendi hastasını görsün diye filtreledim.
+        var isAdmin = user.IsInRole("Admin");
+        var isVeterinarian = !isAdmin && user.IsInRole("Veterinarian");
+        var ownerIdFilter = (!isAdmin && !isVeterinarian) ? userId : null;
+        var veterinarianUserIdFilter = isVeterinarian ? userId : null;
 
-        var matchedPets = await _petService.SearchPetsByNameAsync(petName, ownerIdFilter);
+        var matchedPets = await _petService.SearchPetsByNameAsync(petName, ownerIdFilter, veterinarianUserIdFilter);
         if (matchedPets.Count == 0)
         {
             return ToJson(new
@@ -346,10 +349,10 @@ public class ClinicMcpTools
                     .ToList();
 
                 var overdueCount = orderedRecords
-                    .Count(v => v.NextDoseDate.HasValue && v.NextDoseDate.Value < today);
+                    .Count(v => _petService.GetVaccinationStatus(v.NextDoseDate, today) == "Gecikmiş");
 
                 var upcomingCount = orderedRecords
-                    .Count(v => v.NextDoseDate.HasValue && v.NextDoseDate.Value >= today && v.NextDoseDate.Value <= today.AddDays(30));
+                    .Count(v => _petService.GetVaccinationStatus(v.NextDoseDate, today) == "Yaklaşıyor");
 
                 return new
                 {
@@ -372,23 +375,7 @@ public class ClinicMcpTools
                             ? v.NextDoseDate.Value.DayNumber - today.DayNumber
                             : null;
 
-                        string doseStatus;
-                        if (!v.NextDoseDate.HasValue)
-                        {
-                            doseStatus = "Planlanmadı";
-                        }
-                        else if (v.NextDoseDate.Value < today)
-                        {
-                            doseStatus = "Gecikmiş";
-                        }
-                        else if (v.NextDoseDate.Value <= today.AddDays(30))
-                        {
-                            doseStatus = "Yaklaşıyor";
-                        }
-                        else
-                        {
-                            doseStatus = "Güncel";
-                        }
+                        var doseStatus = _petService.GetVaccinationStatus(v.NextDoseDate, today);
 
                         return new
                         {

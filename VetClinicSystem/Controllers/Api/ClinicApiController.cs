@@ -142,9 +142,21 @@ public class ClinicApiController : ControllerBase
         }
 
         var currentUserId = _userManager.GetUserId(User);
-        var isStaff = User.IsInRole("Admin") || User.IsInRole("Veterinarian");
+        var isAdmin = User.IsInRole("Admin");
+        var isVeterinarian = !isAdmin && User.IsInRole("Veterinarian");
 
-        if (!isStaff && pet.OwnerId != currentUserId)
+        // API'den aşı geçmişi çekilirken de herkes sadece kendi yetkisi olan hayvanı görebilsin diye kontrol ekledim.
+        if (isVeterinarian)
+        {
+            if (string.IsNullOrWhiteSpace(currentUserId) ||
+                !await _petService.IsPetAssignedToVeterinarianUserAsync(pet.Id, currentUserId))
+            {
+                return StatusCode(
+                    StatusCodes.Status403Forbidden,
+                    new { message = "Yalnızca kendinize atanmış randevusu bulunan evcil hayvanların aşı kayıtlarını görüntüleyebilirsiniz." });
+            }
+        }
+        else if (!isAdmin && pet.OwnerId != currentUserId)
         {
             return StatusCode(
                 StatusCodes.Status403Forbidden,
@@ -235,27 +247,13 @@ public class ClinicApiController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, result.Data);
     }
 
-    private static VaccinationItemApiDto MapVaccinationItem(VaccinationRecord record, DateOnly today)
+    private VaccinationItemApiDto MapVaccinationItem(VaccinationRecord record, DateOnly today)
     {
-        int? daysUntilNext = null;
-        string statusText = "Tamamlandı";
+        int? daysUntilNext = record.NextDoseDate.HasValue
+            ? record.NextDoseDate.Value.DayNumber - today.DayNumber
+            : null;
 
-        if (record.NextDoseDate.HasValue)
-        {
-            daysUntilNext = record.NextDoseDate.Value.DayNumber - today.DayNumber;
-            if (daysUntilNext.Value < 0)
-            {
-                statusText = "Süresi Geçti";
-            }
-            else if (daysUntilNext.Value <= 30)
-            {
-                statusText = "Yaklaşıyor";
-            }
-            else
-            {
-                statusText = "Planlandı";
-            }
-        }
+        var statusText = _petService.GetVaccinationStatus(record.NextDoseDate, today);
 
         return new VaccinationItemApiDto
         {

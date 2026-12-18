@@ -1,0 +1,97 @@
+@model LostPetFormViewModel
+
+@{
+    ViewData["Title"] = "Kayıp İlanını Düzenle";
+    var previewPhoto = string.IsNullOrWhiteSpace(Model.ExistingPhotoPath)
+        ? "/images/default-lost-pet.svg"
+        : Model.ExistingPhotoPath;
+    var previewImgClass = string.Equals(previewPhoto, "/images/default-lost-pet.svg", StringComparison.OrdinalIgnoreCase)
+        ? "rounded border vet-photo-preview vet-pet-photo-default"
+        : "rounded border vet-photo-preview vet-pet-photo-contain";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Kayıp İlanını Düzenle</h1>
+        <p class="text-muted mb-0">@Model.Name için kayıp ilanı bilgilerini ve durumunu güncelleyin.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Detaya Dön</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    @* Düzenlerken admin mevcut fotoğrafı görsün, yeni dosya seçmezse eskisi korunsun diye önizleme koydum *@
+                    <div class="mb-3">
+                        <label class="form-label fw-medium d-block">Mevcut Görsel</label>
+                        <img src="@previewPhoto" alt="@Model.Name" class="@previewImgClass" />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Name" class="form-label fw-medium"></label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="SpeciesAndBreed" class="form-label fw-medium"></label>
+                            <input asp-for="SpeciesAndBreed" class="form-control" />
+                            <span asp-validation-for="SpeciesAndBreed" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <label asp-for="AgeText" class="form-label fw-medium"></label>
+                            <input asp-for="AgeText" class="form-control" />
+                            <span asp-validation-for="AgeText" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="LastSeenLocation" class="form-label fw-medium"></label>
+                            <input asp-for="LastSeenLocation" class="form-control" />
+                            <span asp-validation-for="LastSeenLocation" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="Status" class="form-label fw-medium"></label>
+                            <select asp-for="Status" class="form-select">
+                                <option value="@LostPetStatus.Searching">Aranıyor</option>
+                                <option value="@LostPetStatus.Found">Bulundu</option>
+                            </select>
+                            <span asp-validation-for="Status" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="DescriptionOrContact" class="form-label fw-medium"></label>
+                        <textarea asp-for="DescriptionOrContact" class="form-control" rows="4"></textarea>
+                        <span asp-validation-for="DescriptionOrContact" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="PhotoFile" class="form-label fw-medium">Yeni Fotoğraf (Opsiyonel)</label>
+                        <input asp-for="PhotoFile" class="form-control" type="file" accept=".jpg,.jpeg,.png,.webp" />
+                        <div class="form-text">Yeni bir dosya seçmezseniz mevcut görsel korunur (.jpg, .jpeg, .png, .webp - Maks. 2 MB).</div>
+                        <span asp-validation-for="PhotoFile" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

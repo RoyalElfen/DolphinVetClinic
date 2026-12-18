@@ -27,56 +27,204 @@
 
 @if (!Model.IsAuthenticated)
 {
+    var clinicName = Model.Clinic?.Name ?? "Dolphin Hayvan Kliniği";
+    var clinicAddress = !string.IsNullOrWhiteSpace(Model.Clinic?.Address)
+        ? Model.Clinic.Address
+        : "Fatih Sultan Mehmet Bulvarı No: 84, Nilüfer / Bursa";
+    var clinicPhone = !string.IsNullOrWhiteSpace(Model.Clinic?.Phone)
+        ? Model.Clinic.Phone
+        : "+90 224 452 16 16";
+    var clinicHours = Model.Clinic is not null
+        ? $"{Model.Clinic.OpeningTime:HH:mm} – {Model.Clinic.ClosingTime:HH:mm}"
+        : "09:00 – 18:00";
+
     <section class="vet-hero rounded-4 p-4 p-md-5 mb-5 shadow-sm">
         <div class="row align-items-center g-4">
-            <div class="col-lg-8">
-                <span class="badge vet-badge-teal mb-3">Modern Veteriner Kliniği &amp; Hasta Takip Sistemi</span>
-                <h1 class="display-6 fw-bold mb-3">
-                    @(Model.Clinic?.Name ?? "Pati Sağlık Veteriner Kliniği")
-                </h1>
+            <div class="col-lg-7">
+                <span class="badge vet-badge-teal d-inline-flex align-items-center gap-2 px-3 py-2 mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M5.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M8 6.5c-2.2 0-4.2 1.8-4.5 4.2-.2 1.4.8 2.8 2.2 2.8.9 0 1.6-.4 2.3-.4s1.4.4 2.3.4c1.4 0 2.4-1.4 2.2-2.8C12.2 8.3 10.2 6.5 8 6.5" />
+                    </svg>
+                    <span>Bursa Modern Veteriner Kliniği &amp; Hasta Takip Platformu</span>
+                </span>
+
+                <h1 class="display-6 fw-bold mb-3">@clinicName</h1>
+
                 <p class="lead text-secondary mb-4">
-                    Can dostlarınızın sağlığı, aşı takvimi ve uzman veteriner hekim randevuları tek bir dijital platformda.
-                    Hemen kaydolun ve birkaç adımda online randevunuzu oluşturun.
+                    Bursa Nilüfer'de hizmet veren kliniğimizde can dostlarınızın koruyucu aşı takvimini, uzman hekim muayene kayıtlarını
+                    ve çakışma korumalı online randevularını tek bir dijital çatı altında güvenle yönetin.
                 </p>
 
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+                    <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Action("Create", "Appointments")"
+                       class="btn btn-primary btn-lg px-4 d-inline-flex align-items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M10.854 7.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 9.793l2.646-2.647a.5.5 0 0 1 .708 0" />
+                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z" />
+                        </svg>
+                        <span>Randevu Al</span>
+                    </a>
+                    <a asp-controller="LostPets" asp-action="Index"
+                       class="btn btn-outline-primary btn-lg px-4 d-inline-flex align-items-center gap-2 bg-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0" />
+                        </svg>
+                        <span>Kayıp İlanları</span>
+                    </a>
+                </div>
+
                 <div class="d-flex flex-wrap gap-2">
-                    <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Action("Create", "Appointments")" class="btn btn-primary btn-lg px-4">
-                        Randevu Al
-                    </a>
-                    <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-primary btn-lg px-4">
-                        Giriş Yap
-                    </a>
-                    <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-outline-secondary btn-lg px-4">
-                        Kayıt Ol
-                    </a>
+                    <span class="vet-pill">Online Saat Seçimi</span>
+                    <span class="vet-pill">30 Gün Aşı Hatırlatma</span>
+                    <span class="vet-pill">Hekim Muayene Notları</span>
                 </div>
             </div>
 
-            <div class="col-lg-4">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-body p-4">
-                        <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">Klinik İletişim &amp; Saatler</h2>
-                        @if (Model.Clinic is not null)
-                        {
-                            <div class="mb-3">
-                                <div class="small text-muted">Adres</div>
-                                <div class="fw-medium">@Model.Clinic.Address</div>
-                            </div>
-                            <div class="mb-3">
-                                <div class="small text-muted">Telefon</div>
-                                <div class="fw-medium">@Model.Clinic.Phone</div>
-                            </div>
+            <div class="col-lg-5">
+                <div class="vet-info-panel shadow-sm p-4">
+                    <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="vet-icon-box-sm">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                    <path d="M5.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M8 6.5c-2.2 0-4.2 1.8-4.5 4.2-.2 1.4.8 2.8 2.2 2.8.9 0 1.6-.4 2.3-.4s1.4.4 2.3.4c1.4 0 2.4-1.4 2.2-2.8C12.2 8.3 10.2 6.5 8 6.5" />
+                                </svg>
+                            </span>
                             <div>
-                                <div class="small text-muted">Çalışma Saatleri</div>
-                                <div class="fw-semibold vet-text-teal">
-                                    @Model.Clinic.OpeningTime.ToString("HH:mm") &ndash; @Model.Clinic.ClosingTime.ToString("HH:mm")
-                                </div>
+                                <h2 class="h6 fw-bold mb-0">Bursa Klinik &amp; Hızlı Bilgi</h2>
+                                <span class="text-muted small">Poliklinik İletişim Özeti</span>
                             </div>
-                        }
-                        else
-                        {
-                            <p class="text-muted small mb-0">Klinik iletişim bilgileri yükleniyor.</p>
-                        }
+                        </div>
+                        <span class="badge vet-badge-teal">Bursa</span>
+                    </div>
+
+                    <div class="d-flex align-items-start gap-3 mb-3">
+                        <span class="vet-icon-box-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10m0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6" />
+                            </svg>
+                        </span>
+                        <div>
+                            <div class="small text-muted">Klinik Adresi</div>
+                            <div class="fw-medium small">@clinicAddress</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-start gap-3 mb-3">
+                        <span class="vet-icon-box-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71z" />
+                                <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0" />
+                            </svg>
+                        </span>
+                        <div>
+                            <div class="small text-muted">Çalışma Saatleri</div>
+                            <div class="fw-semibold vet-text-teal small">@clinicHours <span class="text-muted fw-normal">(Pzt – Cum)</span></div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-start gap-3 mb-3">
+                        <span class="vet-icon-box-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M1.885.511a1.745 1.745 0 0 1 2.61.163L6.29 2.98c.329.423.445.974.315 1.494l-.547 2.19a.68.68 0 0 0 .178.643l2.457 2.457a.68.68 0 0 0 .644.178l2.189-.547a1.75 1.75 0 0 1 1.494.315l2.306 1.794c.829.645.905 1.87.163 2.611l-1.034 1.034c-.74.74-1.846 1.065-2.877.702a18.6 18.6 0 0 1-7.01-4.42 18.6 18.6 0 0 1-4.42-7.009c-.362-1.03-.037-2.137.703-2.877z" />
+                            </svg>
+                        </span>
+                        <div>
+                            <div class="small text-muted">Danışma &amp; Randevu Hattı</div>
+                            <div class="fw-medium small">@clinicPhone</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 pt-2 border-top">
+                        <div class="col-6">
+                            <div class="vet-mini-tile p-2 text-center">
+                                <div class="fw-bold vet-text-teal">@(Model.Services.Count > 0 ? Model.Services.Count : 4) Hizmet</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Muayene, Aşı &amp; Cerrahi</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="vet-mini-tile p-2 text-center">
+                                <div class="fw-bold vet-text-teal">@(Model.Veterinarians.Count > 0 ? Model.Veterinarians.Count : 2) Uzman Hekim</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Planlı Poliklinik</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-5">
+        <div class="mb-3">
+            <span class="badge vet-badge-teal mb-1">Neden Dolphin?</span>
+            <h2 class="h4 fw-bold mb-1">Dijital Klinik Özelliklerimiz</h2>
+            <p class="text-muted small mb-0">Hasta sahiplerimiz ve sevimli dostlarımız için geliştirdiğimiz entegre takip çözümleri.</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-sm-6 col-lg-3">
+                <div class="card h-100 shadow-sm vet-hover-card">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <span class="vet-icon-box mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M5.338 1.59a61 61 0 0 0-2.837.856.48.48 0 0 0-.328.39c-.554 4.157.726 7.19 2.253 9.188a10.7 10.7 0 0 0 2.287 2.233c.346.244.652.42.893.533q.18.085.293.118a1 1 0 0 0 .101.025 1 1 0 0 0 .1-.025q.114-.034.294-.118c.24-.113.547-.29.893-.533a10.7 10.7 0 0 0 2.287-2.233c1.527-1.997 2.807-5.031 2.253-9.188a.48.48 0 0 0-.328-.39c-.651-.213-1.75-.56-2.837-.855C9.552 1.29 8.531 1.067 8 1.067c-.53 0-1.552.223-2.662.524zM5.072.56C6.157.265 7.31 0 8 0s1.843.265 2.928.56c1.11.3 2.229.655 2.887.87a1.54 1.54 0 0 1 1.044 1.262c.596 4.477-.787 7.795-2.465 9.99a11.8 11.8 0 0 1-2.517 2.453 7 7 0 0 1-1.048.625c-.28.132-.581.24-.829.24s-.548-.108-.829-.24a7 7 0 0 1-1.048-.625 11.8 11.8 0 0 1-2.517-2.453C1.928 10.487.545 7.169 1.141 2.692A1.54 1.54 0 0 1 2.185 1.43 63 63 0 0 1 5.072.56" />
+                                <path d="M10.854 5.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 7.793l2.646-2.647a.5.5 0 0 1 .708 0" />
+                            </svg>
+                        </span>
+                        <h3 class="h6 fw-bold mb-2">Aşı Takibi &amp; Uyarılar</h3>
+                        <p class="text-muted small mb-0 flex-grow-1">
+                            Yapılan tüm aşıları ve sonraki doz tarihlerini <strong>Güncel</strong>, <strong>Yaklaşıyor</strong> ve <strong>Gecikmiş</strong> rozetleriyle kolayca izleyin.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-lg-3">
+                <div class="card h-100 shadow-sm vet-hover-card">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <span class="vet-icon-box mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-5.146-5.146-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 0 1 .708-.708L7.5 10.793l2.646-2.647a.5.5 0 0 1 .708.708" />
+                            </svg>
+                        </span>
+                        <h3 class="h6 fw-bold mb-2">Akıllı Randevu Sistemi</h3>
+                        <p class="text-muted small mb-0 flex-grow-1">
+                            Hizmet süresini ve hekimin çalışma saatlerini dikkate alan çakışma kontrolüyle size uygun boş saati anında seçin.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-lg-3">
+                <div class="card h-100 shadow-sm vet-hover-card">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <span class="vet-icon-box mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M8 2.748-.717-.737C5.6.281 2.514.878 1.4 3.053c-.523 1.023-.641 2.5.314 4.385.92 1.815 2.834 3.989 6.286 6.357 3.452-2.368 5.365-4.542 6.286-6.357.955-1.886.838-3.362.314-4.385C13.486.878 10.4.28 8.717 2.01zM8 15C-7.333 4.868 3.279-3.04 7.824 1.143q.09.083.176.171a3 3 0 0 1 .176-.17C12.72-3.042 23.333 4.867 8 15" />
+                            </svg>
+                        </span>
+                        <h3 class="h6 fw-bold mb-2">Muayene &amp; Teşhis Notları</h3>
+                        <p class="text-muted small mb-0 flex-grow-1">
+                            Tamamlanan her randevu için hekimlerimizin girdiği muayene bulguları ve bakım önerileri hasta geçmişinde saklanır.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-lg-3">
+                <div class="card h-100 shadow-sm vet-hover-card">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <span class="vet-icon-box mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M5.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M8 6.5c-2.2 0-4.2 1.8-4.5 4.2-.2 1.4.8 2.8 2.2 2.8.9 0 1.6-.4 2.3-.4s1.4.4 2.3.4c1.4 0 2.4-1.4 2.2-2.8C12.2 8.3 10.2 6.5 8 6.5" />
+                            </svg>
+                        </span>
+                        <h3 class="h6 fw-bold mb-2">Kayıp Dostlar Panosu</h3>
+                        <p class="text-muted small mb-2 flex-grow-1">
+                            Bursa çevresinde kaybolan veya bulunan evcil hayvan duyurularını üye girişi yapmadan herkese açık inceleyin.
+                        </p>
+                        <a asp-controller="LostPets" asp-action="Index" class="small fw-semibold text-decoration-none">
+                            İlanları Görüntüle &rarr;
+                        </a>
                     </div>
                 </div>
             </div>
@@ -86,14 +234,15 @@
     <section class="mb-5">
         <div class="d-flex justify-content-between align-items-end mb-3">
             <div>
-                <h2 class="h4 fw-bold mb-1">Sunulan Hizmetlerimiz</h2>
-                <p class="text-muted small mb-0">Koruyucu hekimlikten cerrahi operasyonlara kadar kapsamlı veteriner hizmetleri.</p>
+                <span class="badge vet-badge-teal mb-1">Poliklinik Hizmetleri</span>
+                <h2 class="h4 fw-bold mb-1">Öne Çıkan Hizmetlerimiz</h2>
+                <p class="text-muted small mb-0">Koruyucu hekimlikten cerrahi operasyonlara kadar şeffaf süre ve ücretlendirmeli klinik hizmetler.</p>
             </div>
         </div>
 
         @if (Model.Services.Count == 0)
         {
-            <div class="card border-0 shadow-sm">
+            <div class="card shadow-sm">
                 <div class="card-body text-muted">Henüz tanımlı hizmet bulunmamaktadır.</div>
             </div>
         }
@@ -103,12 +252,18 @@
                 @foreach (var service in Model.Services)
                 {
                     <div class="col-md-6 col-lg-3">
-                        <div class="card h-100 border-0 shadow-sm vet-hover-card">
+                        <div class="card h-100 shadow-sm vet-hover-card">
                             <div class="card-body d-flex flex-column p-4">
-                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                                    <h3 class="h6 fw-bold mb-0">@service.Name</h3>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="vet-icon-box-sm">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                            <path d="M8.5 5.5a.5.5 0 0 0-1 0v2h-2a.5.5 0 0 0 0 1h2v2a.5.5 0 0 0 1 0v-2h2a.5.5 0 0 0 0-1h-2z" />
+                                            <path d="M3 2a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm0 1h10a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1" />
+                                        </svg>
+                                    </span>
                                     <span class="badge text-bg-light border">@service.DurationMinutes dk</span>
                                 </div>
+                                <h3 class="h6 fw-bold mb-2">@service.Name</h3>
                                 <p class="text-muted small flex-grow-1 mb-3">
                                     @(string.IsNullOrWhiteSpace(service.Description) ? "Uzman veteriner hekim kontrolünde klinik hizmet." : service.Description)
                                 </p>
@@ -126,15 +281,16 @@
         }
     </section>
 
-    <section class="mb-4">
+    <section class="mb-5">
         <div class="mb-3">
+            <span class="badge vet-badge-teal mb-1">Hekim Kadromuz</span>
             <h2 class="h4 fw-bold mb-1">Uzman Veteriner Hekimlerimiz</h2>
-            <p class="text-muted small mb-0">Deneyimli kadromuz ve çalışma saatleri.</p>
+            <p class="text-muted small mb-0">Deneyimli veteriner hekimlerimiz, uzmanlık alanları ve haftalık poliklinik saatleri.</p>
         </div>
 
         @if (Model.Veterinarians.Count == 0)
         {
-            <div class="card border-0 shadow-sm">
+            <div class="card shadow-sm">
                 <div class="card-body text-muted">Henüz kayıtlı veteriner hekim bulunmamaktadır.</div>
             </div>
         }
@@ -149,14 +305,21 @@
                         .ToList();
 
                     <div class="col-md-6">
-                        <div class="card h-100 border-0 shadow-sm">
+                        <div class="card h-100 shadow-sm vet-hover-card">
                             <div class="card-body p-4">
-                                <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <div>
-                                        <h3 class="h5 fw-bold mb-1">@vet.FullName</h3>
-                                        <div class="vet-text-teal small fw-medium">@vet.Specialty</div>
+                                <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="vet-icon-box">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                                <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z" />
+                                            </svg>
+                                        </span>
+                                        <div>
+                                            <h3 class="h5 fw-bold mb-1">@vet.FullName</h3>
+                                            <div class="vet-text-teal small fw-medium">@vet.Specialty</div>
+                                        </div>
                                     </div>
-                                    <span class="badge vet-badge-teal">Hekim</span>
+                                    <span class="badge vet-badge-teal">Veteriner Hekim</span>
                                 </div>
 
                                 @if (vet.Services.Count > 0)
@@ -192,6 +355,74 @@
                 }
             </div>
         }
+    </section>
+
+    <section class="mb-4">
+        <div class="mb-3">
+            <span class="badge vet-badge-teal mb-1">Bilgilendirme Rehberi</span>
+            <h2 class="h4 fw-bold mb-1">Sıkça Sorulan Sorular</h2>
+            <p class="text-muted small mb-0">Randevu onayı, aşı durum rozetleri ve kayıp ilanları sistemimizin işleyişi hakkında merak edilenler.</p>
+        </div>
+
+        <div class="accordion vet-faq" id="clinicFaqAccordion">
+            <div class="accordion-item shadow-sm">
+                <h3 class="accordion-header" id="faqHeadingOne">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faqCollapseOne" aria-expanded="true" aria-controls="faqCollapseOne">
+                        Online randevu oluşturma ve onay süreci nasıl çalışıyor?
+                    </button>
+                </h3>
+                <div id="faqCollapseOne" class="accordion-collapse collapse show" aria-labelledby="faqHeadingOne" data-bs-parent="#clinicFaqAccordion">
+                    <div class="accordion-body text-secondary small">
+                        Üye girişi yaptıktan sonra evcil hayvanınızı, almak istediğiniz hizmeti ve o hizmeti veren veteriner hekimi seçerek uygun saat dilimlerinden birine randevu talebi oluşturabilirsiniz.
+                        Oluşturulan randevular ilk aşamada <strong>Beklemede</strong> durumunda kaydedilir; ilgili veteriner hekim veya klinik yöneticisi onayladığında <strong>Onaylandı</strong> durumuna geçer, muayene sonrasında ise hekim notuyla birlikte <strong>Tamamlandı</strong> olarak arşivlenir.
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item shadow-sm">
+                <h3 class="accordion-header" id="faqHeadingTwo">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqCollapseTwo" aria-expanded="false" aria-controls="faqCollapseTwo">
+                        Aşı takvimindeki durum rozetleri (Güncel, Yaklaşıyor, Gecikmiş) ne anlama geliyor?
+                    </button>
+                </h3>
+                <div id="faqCollapseTwo" class="accordion-collapse collapse" aria-labelledby="faqHeadingTwo" data-bs-parent="#clinicFaqAccordion">
+                    <div class="accordion-body text-secondary small">
+                        Evcil hayvanınızın aşı kayıtlarında bir sonraki doz tarihine göre otomatik durum takibi yapılır:
+                        sonraki doza 30 günden fazla süre varsa <span class="badge text-bg-success">Güncel</span>,
+                        30 gün veya daha az süre kaldıysa <span class="badge text-bg-warning text-dark">Yaklaşıyor</span>,
+                        tekrar tarihi geçmişse <span class="badge text-bg-danger">Gecikmiş</span> ve tek doz uygulamalarda <span class="badge text-bg-secondary">Planlanmadı</span> rozeti gösterilir.
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item shadow-sm">
+                <h3 class="accordion-header" id="faqHeadingThree">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqCollapseThree" aria-expanded="false" aria-controls="faqCollapseThree">
+                        Kayıp evcil hayvan ilanlarını kimler görüntüleyebilir ve ilanlar nasıl yayınlanır?
+                    </button>
+                </h3>
+                <div id="faqCollapseThree" class="accordion-collapse collapse" aria-labelledby="faqHeadingThree" data-bs-parent="#clinicFaqAccordion">
+                    <div class="accordion-body text-secondary small">
+                        Üst menüdeki <strong>Kayıp İlanları</strong> sayfası tüm ziyaretçilere açıktır; üye olmadan da <span class="badge text-bg-warning text-dark">Aranıyor</span> ve <span class="badge text-bg-success">Bulundu</span> filtreleriyle ilan detaylarındaki kaybolma konumuna ve iletişim notuna ulaşabilirsiniz.
+                        İlan doğruluğunu korumak amacıyla yeni ilan ekleme, düzenleme ve durum güncelleme işlemleri kliniğimizin yönetici ekibi tarafından yapılmaktadır.
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item shadow-sm">
+                <h3 class="accordion-header" id="faqHeadingFour">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqCollapseFour" aria-expanded="false" aria-controls="faqCollapseFour">
+                        Randevu saatlerinde çakışma kontrolü ve iptal/düzenleme imkanı var mı?
+                    </button>
+                </h3>
+                <div id="faqCollapseFour" class="accordion-collapse collapse" aria-labelledby="faqHeadingFour" data-bs-parent="#clinicFaqAccordion">
+                    <div class="accordion-body text-secondary small">
+                        Sistemimiz seçtiğiniz hizmetin süresini (örneğin 20, 30 veya 90 dakika) ve hekimin o günkü çalışma saatlerini otomatik hesaplayarak dolu ya da geçmiş saatleri devre dışı bırakır.
+                        Henüz onaylanmamış (<strong>Beklemede</strong> durumundaki) randevularınızın tarih, saat veya hizmet bilgilerini panelinizden güncelleyebilir ya da iptal edebilirsiniz.
+                    </div>
+                </div>
+            </div>
+        </div>
     </section>
 }
 else if (Model.IsAdmin)
@@ -554,15 +785,15 @@ else
                                     </div>
                                     @if (alert.IsOverdue)
                                     {
-                                        <span class="badge text-bg-danger">Gecikmiş (@Math.Abs(alert.DaysRemaining) gün)</span>
+                                        <span class="badge text-bg-danger">@alert.StatusText (@Math.Abs(alert.DaysRemaining) gün)</span>
                                     }
                                     else if (alert.DaysRemaining == 0)
                                     {
-                                        <span class="badge text-bg-warning text-dark">Bugün!</span>
+                                        <span class="badge text-bg-warning text-dark">@alert.StatusText (Bugün)</span>
                                     }
                                     else
                                     {
-                                        <span class="badge text-bg-warning text-dark">@alert.DaysRemaining gün kaldı</span>
+                                        <span class="badge text-bg-warning text-dark">@alert.StatusText (@alert.DaysRemaining gün)</span>
                                     }
                                 </a>
                             }

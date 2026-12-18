@@ -1,0 +1,136 @@
+@model LostPetIndexViewModel
+
+@{
+    ViewData["Title"] = "Kayıp İlanları";
+
+    (string Text, string CssClass) GetStatusBadge(LostPetStatus status) => status switch
+    {
+        LostPetStatus.Searching => ("Aranıyor", "badge text-bg-warning text-dark"),
+        LostPetStatus.Found => ("Bulundu", "badge text-bg-success"),
+        _ => (status.ToString(), "badge text-bg-secondary")
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <span class="badge vet-badge-teal mb-1">Dolphin Hayvan Kliniği Topluluk Duyuruları</span>
+        <h1 class="h3 fw-bold mb-1">Kayıp Evcil Hayvan İlanları</h1>
+        <p class="text-muted mb-0">Kliniğimize bildirilen kayıp dostlarımızı inceleyebilir, görenlerin ilan detayındaki iletişim notuna ulaşmasını sağlayabilirsiniz.</p>
+    </div>
+    @* İlan ekleme butonunu sadece Admin rolündeki kullanıcıya gösteriyorum *@
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Yeni Kayıp İlanı Ekle</a>
+    }
+</div>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <span class="text-muted small me-1">Durum Filtresi:</span>
+    <a asp-action="Index"
+       class="btn btn-sm @(Model.SelectedStatus == null ? "btn-primary" : "btn-outline-secondary")">
+        Tümü
+    </a>
+    <a asp-action="Index" asp-route-status="@LostPetStatus.Searching"
+       class="btn btn-sm @(Model.SelectedStatus == LostPetStatus.Searching ? "btn-warning text-dark fw-medium" : "btn-outline-secondary")">
+        Aranıyor
+    </a>
+    <a asp-action="Index" asp-route-status="@LostPetStatus.Found"
+       class="btn btn-sm @(Model.SelectedStatus == LostPetStatus.Found ? "btn-success" : "btn-outline-secondary")">
+        Bulundu
+    </a>
+</div>
+
+@if (Model.LostPets.Count == 0)
+{
+    <div class="card shadow-sm">
+        <div class="card-body p-5 text-center text-muted">
+            <h2 class="h5 text-dark mb-2">Kayıtlı kayıp ilanı bulunmuyor</h2>
+            <p class="mb-3">Seçilen filtreye uygun bir kayıp evcil hayvan ilanı bulunmamaktadır.</p>
+            @if (User.IsInRole("Admin"))
+            {
+                <a asp-action="Create" class="btn btn-sm btn-primary">+ Yeni Kayıp İlanı Oluştur</a>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var item in Model.LostPets)
+        {
+            @* İlanda fotoğraf yoksa kırık görsel çıkmaması için varsayılan görsele düşürdüm *@
+            var badge = GetStatusBadge(item.Status);
+            var photoUrl = string.IsNullOrWhiteSpace(item.PhotoPath)
+                ? "/images/default-lost-pet.svg"
+                : item.PhotoPath;
+            var imgClass = string.Equals(photoUrl, "/images/default-lost-pet.svg", StringComparison.OrdinalIgnoreCase)
+                ? "card-img-top vet-photo-card vet-pet-photo-default"
+                : "card-img-top vet-photo-card vet-pet-photo-contain";
+            var shortNote = item.DescriptionOrContact.Length > 120
+                ? item.DescriptionOrContact.Substring(0, 120) + "..."
+                : item.DescriptionOrContact;
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm overflow-hidden vet-hover-card">
+                    <div class="position-relative">
+                        <img src="@photoUrl" alt="@item.Name" class="@imgClass" />
+                        <span class="@badge.CssClass position-absolute top-0 end-0 m-3 shadow-sm">@badge.Text</span>
+                    </div>
+
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <h2 class="h5 fw-bold mb-0">@item.Name</h2>
+                            <span class="badge text-bg-light border">@item.AgeText</span>
+                        </div>
+                        <div class="vet-text-teal small fw-medium mb-3">@item.SpeciesAndBreed</div>
+
+                        <ul class="list-unstyled small mb-3">
+                            <li class="mb-1">
+                                <span class="text-muted">Kaybolduğu Yer:</span>
+                                <strong>@item.LastSeenLocation</strong>
+                            </li>
+                            <li>
+                                <span class="text-muted">İlan Tarihi:</span>
+                                <span>@item.CreatedAt.ToString("dd.MM.yyyy")</span>
+                            </li>
+                        </ul>
+
+                        <p class="text-muted small flex-grow-1 mb-3">@shortNote</p>
+
+                        <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-primary flex-grow-1">Detaylar</a>
+
+                            @* Durum değiştirme, düzenleme ve silme işlemlerini sadece Admin görebilsin diye burada gizledim *@
+                            @if (User.IsInRole("Admin"))
+                            {
+                                var nextStatus = item.Status == LostPetStatus.Searching
+                                    ? LostPetStatus.Found
+                                    : LostPetStatus.Searching;
+                                var toggleBtnClass = item.Status == LostPetStatus.Searching
+                                    ? "btn-outline-success"
+                                    : "btn-outline-warning";
+                                var toggleText = item.Status == LostPetStatus.Searching
+                                    ? "Bulundu"
+                                    : "Aranıyor";
+
+                                <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="newStatus" value="@nextStatus" />
+                                    <input type="hidden" name="returnStatus" value="@Model.SelectedStatus" />
+                                    <button type="submit" class="btn btn-sm @toggleBtnClass" title="Durumu değiştir">@toggleText</button>
+                                </form>
+
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bu kayıp ilanını silmek istediğinize emin misiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

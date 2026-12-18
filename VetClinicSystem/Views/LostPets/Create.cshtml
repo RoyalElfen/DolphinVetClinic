@@ -1,0 +1,83 @@
+@model LostPetFormViewModel
+
+@{
+    ViewData["Title"] = "Yeni Kayıp İlanı Ekle";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Yeni Kayıp İlanı Ekle</h1>
+        <p class="text-muted mb-0">Kayıp evcil hayvanın bilgilerini, son görüldüğü konumu ve iletişim notunu giriniz.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">İlanlara Dön</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                @* Fotoğraf dosyası da gönderileceği için forma multipart/form-data ekledim *@
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Name" class="form-label fw-medium"></label>
+                            <input asp-for="Name" class="form-control" placeholder="Örn: Tarçın, Boncuk" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="SpeciesAndBreed" class="form-label fw-medium"></label>
+                            <input asp-for="SpeciesAndBreed" class="form-control" placeholder="Örn: Kedi - Tekir, Köpek - Golden Retriever" />
+                            <span asp-validation-for="SpeciesAndBreed" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <label asp-for="AgeText" class="form-label fw-medium"></label>
+                            <input asp-for="AgeText" class="form-control" placeholder="Örn: 2 Yaşında, 8 Aylık" />
+                            <span asp-validation-for="AgeText" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="LastSeenLocation" class="form-label fw-medium"></label>
+                            <input asp-for="LastSeenLocation" class="form-control" placeholder="Örn: Serdivan Mavi Durak civarı" />
+                            <span asp-validation-for="LastSeenLocation" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="Status" class="form-label fw-medium"></label>
+                            <select asp-for="Status" class="form-select">
+                                <option value="@LostPetStatus.Searching">Aranıyor</option>
+                                <option value="@LostPetStatus.Found">Bulundu</option>
+                            </select>
+                            <span asp-validation-for="Status" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="DescriptionOrContact" class="form-label fw-medium"></label>
+                        <textarea asp-for="DescriptionOrContact" class="form-control" rows="4"
+                                  placeholder="Ayırt edici özellikler, tasma rengi ve görenlerin ulaşabileceği telefon/iletişim bilgileri..."></textarea>
+                        <span asp-validation-for="DescriptionOrContact" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="PhotoFile" class="form-label fw-medium"></label>
+                        <input asp-for="PhotoFile" class="form-control" type="file" accept=".jpg,.jpeg,.png,.webp" />
+                        <div class="form-text">Fotoğraf yüklenmezse kliniğin varsayılan kayıp ilanı görseli kullanılır (.jpg, .jpeg, .png, .webp - Maks. 2 MB).</div>
+                        <span asp-validation-for="PhotoFile" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">İlanı Yayınla</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
