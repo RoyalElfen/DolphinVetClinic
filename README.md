@@ -1,4 +1,4 @@
-﻿# Dolphin Hayvan Kliniği (DolphinVetClinic)
+# Dolphin Hayvan Kliniği (DolphinVetClinic)
 
 - **Proje:** Dolphin Hayvan Kliniği (`DolphinVetClinic`)
 - **Öğrenci No:** g231210033
@@ -205,23 +205,23 @@ Yapay zeka asistanlarının ve MCP Inspector'ın uygulamaya bağlanabilmesi içi
 | `GetPetVaccinationSummary` | Okuma (`ReadOnly`) | `petName` | Kullanıcının erişebildiği hayvanları isme göre bulup geçmiş ve yaklaşan aşılarını özetler. |
 | `CreateAppointment` | **Yazma (`ReadOnly = false`)** | `petId`, `veterinarianId`, `serviceId`, `dateTime` (`yyyy-MM-dd HH:mm`) | Giriş yapan müşteri adına kendi hayvanı için `Pending` durumunda yeni randevu oluşturur; çakışma veya mesai hatası varsa nedenini açıklar. |
 
-### MCP Inspector ile Bağlanma
+### MCP Ucuna Bağlanma ve Test
 
-Uygulama çalışırken MCP Inspector'ı (`npx @modelcontextprotocol/inspector`) açıp şu ayarlarla bağlandım:
+Uygulama çalışırken `/mcp` ucu Streamable HTTP transport ve HTTP Basic Auth ile dış istemcilerden çağrılabilir:
 
 - **Transport:** Streamable HTTP
 - **URL:** `http://localhost:5070/mcp`
 - **Header:** `Authorization: Basic <base64(email:sifre)>` (örneğin müşteri hesabı `musteri@vetclinic.com:User123!`)
 
-Başlık gönderilmezse ve tarayıcıda açık bir oturum da yoksa `/mcp` ucu `401 Unauthorized` döner.
+Başlık gönderilmezse ve tarayıcıda açık bir oturum da yoksa `/mcp` ucu `401 Unauthorized` döner. Testleri PowerShell üzerinden `Invoke-RestMethod` ile JSON-RPC (`tools/list` ve `tools/call`) istekleri göndererek doğruladım; aynı ayarlarla MCP Inspector (`npx @modelcontextprotocol/inspector`) üzerinden de bağlanılabilir.
 
 ### MCP İstemci Test Görüntüleri
 
-**MCP Araç Listesi ve Sorgu Testi:**
-![MCP Test](docs/screenshots/mcp-test.png)
+**`GetPetVaccinationSummary` Araç Çağrısı (`tools/call` — Pamuk Aşı Özeti):**
+![MCP Aşı Özeti Testi](docs/screenshots/mcp-test.png)
 
-**MCP Üzerinden Randevu Oluşturma (`CreateAppointment`):**
-![MCP Randevu Oluşturma](docs/screenshots/mcp-create.png)
+**MCP Araç Listesi (`tools/list` — `CreateAppointment` Dahil Kayıtlı Araçlar):**
+![MCP Araç Listesi](docs/screenshots/mcp-create.png)
 
 ---
 
